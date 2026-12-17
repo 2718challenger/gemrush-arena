@@ -5734,7 +5734,7 @@ drawCube=function(g,x,y,s,glow){g.save();g.translate(x,y);g.scale(s,s);
 // events (shots, hits, knockouts). Friends draw their own copy of the match from that.
 // Everything goes through the page's live "room" (presence only), so nothing else is contacted.
 const NET={on:false,host:false,cl:false,room:null,sub:null,code:'',peer:null,name:'',busy:false,peers:[],order:[],
- mid:0,rv:0,ros:[],ri:new Map(),seq:0,acts:[],lastSend:0,lastIn:'',hist:[],buf:[],off:null,DL:.11,eid:0,evq:[],sq:0,lq:0,le:0,
+ mid:0,rv:0,ros:[],ri:new Map(),seq:0,acts:[],lastSend:0,lastIn:'',hist:[],tr:[],buf:[],off:null,DL:.11,eid:0,evq:[],sq:0,lq:0,le:0,
  flip:false,myT:0,hag:new Map(),dep:0,rep:0,rp:0,fix:null,fin:0,lastSnap:0,lastAct:0,ackOK:true,bnId:0,bmId:0,lastL:'',hadHost:false,
  g0:null,padMap:null,czMap:null,R:null,joinT:0,discT:0};
 const NCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -5744,7 +5744,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17e';
+const GR_VER='12.17f';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -5878,7 +5878,7 @@ function netHostPeers(){netLobbyPush();if(!G||!G.net)return;
    if(!b.ai&&t-b.goneT>6000){b.ai=true;b.netBot=1;b.net=null;b.skill=.62;b.path=null;if(state==='play')toast(`${b.name} 님의 연결이 끊겨 봇이 이어서 해요`)}continue}
   b.goneT=0;if(b.netBot&&b.ai){b.ai=false;b.netBot=0;b.net={x:0,y:0};b.path=null;if(state==='play')toast(`${b.name} 님이 돌아왔어요`)}
   if(b.ai)continue;const pr=p.presence||{};
-  if(Array.isArray(pr.i)&&pr.i[0]>(b.ack||0)){b.ack=pr.i[0];let x=+pr.i[1]||0,y=+pr.i[2]||0;if(!isFinite(x)||!isFinite(y))x=y=0;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}b.net={x,y}}
+  if(Array.isArray(pr.i)&&pr.i[0]>(b.ack||0)){b.ack=pr.i[0];b.ackT=performance.now();let x=+pr.i[1]||0,y=+pr.i[2]||0;if(!isFinite(x)||!isFinite(y))x=y=0;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}b.net={x,y}}
   if(Array.isArray(pr.a))for(const a of pr.a.slice(-10)){if(!Array.isArray(a)||!(a[0]>(b.lastAct||0)))continue;b.lastAct=a[0];b.ack=Math.max(b.ack||0,a[0]);netDoAct(b,a)}}}
 function netDoAct(b,a){if(!G||G.phase!=='play'||b.dead)return;const ty=a[1],ang=(+a[2]||0)/1000,d=a[3]==null||a[3]<0?undefined:clamp(+a[3]||0,0,20*T);
  if(ty==='f'){if(!fire(b,ang,d)&&b.ammo>=1&&canAct(b))b.buf={ang,d,until:now+.3}}
@@ -5922,6 +5922,8 @@ function netHostTick(){if(!NET.on||!G||!G.net)return;const t=performance.now();i
  const ph={ready:'r',play:'p',roundEnd:'e',over:'o'}[G.phase]||'p';
  const S={m:NET.mid,q:NET.sq,t:nr(t),rv:NET.rv,p:ph,pt:nr(G.phaseT*10),tm:nr(G.time*10),r:G.round,w:G.wins,mt:nr((G.mineT||0)*10),ct:G.cdTeam,cd:nr((G.cd||0)*10),po:nr(G.poison||0),
   vp:typeof ventPhase==='function'?nr(ventPhase()*10):0,H:NET.ros.map(netHero)};
+ // how long each friend's hero has run on its newest input, so the friend can match its own screen to the same moment
+ {const K=NET.ros.map(b=>b&&b.peer&&b!==G.P&&b.ackT?Math.min(3000,Math.round(t-b.ackT)):0);while(K.length&&!K[K.length-1])K.pop();if(K.length)S.K=K}
  if(G.mode==='gem'&&G.gems.length)S.g=G.gems.slice(0,40).flatMap(g=>[nr(g.x),nr(g.y)]);
  if(G.mode==='sd'&&G.cubes.length)S.u=G.cubes.slice(0,40).flatMap(g=>[nr(g.x),nr(g.y)]);
  if(G.banner)S.bn=[nr(G.banner.t*100),G.banner.txt,G.banner.col];
@@ -6004,8 +6006,8 @@ function netMove(){let mv={x:0,y:0};const s=sticks.move;if(s){const dx=s.x-s.ox,
  const l=Math.hypot(mv.x,mv.y);if(l>1){mv.x/=l;mv.y/=l}return mv}
 function netSendInput(force){if(!NET.on||!NET.cl||!G||!G.net)return;const t=performance.now();if(!force&&t-NET.lastSend<50)return;
  const m=netMove(),f=NET.flip?-1:1,mx=nr(m.x*f*100)/100,my=nr(m.y*f*100)/100,key=mx+','+my;
- if(!force&&key===NET.lastIn&&t-NET.lastSend<300)return;NET.lastIn=key;NET.lastSend=t;const s=++NET.seq;
- NET.hist.push({s,x:G.P.x,y:G.P.y});if(NET.hist.length>90)NET.hist.shift();
+ if(!force&&key===NET.lastIn&&t-NET.lastSend<300&&!(NET.p2p&&NET.chg>0))return;NET.lastIn=key;NET.lastSend=t;const s=++NET.seq;
+ NET.hist.push({s,x:G.P.x,y:G.P.y,t,dt:NET.fdt||16});NET.chg=key!==NET.lastIn0?2:Math.max(0,(NET.chg||0)-1);NET.lastIn0=key;if(NET.hist.length>90)NET.hist.shift();
  netSet({i:[s,mx,my],a:NET.acts})}
 function netHostPeer(){return NET.peers.find(p=>netOther(p)&&p.presence&&p.presence.h===1)}
 function netClientPeers(){const hp=netHostPeer();
@@ -6030,7 +6032,7 @@ function netMk(e){const fl=e[7];const b=mkB(nTeam(e[4]),e[3],e[2],false,e[5],e[6
  return b}
 function netBuild(R,me){const mode=R.mode,mp=MAPS[R.map];if(!mp)return;
  $('sheet').hidden=true;$('end').hidden=true;
- NET.mid=R.m;NET.bmode=mode;NET.rv=R.v;NET.myT=me[4];NET.flip=netTeamMode(mode)&&me[4]===1;NET.lq=0;NET.le=0;NET.buf=[];NET.off=null;NET.hist=[];NET.acts=[];NET.fin=0;NET.bnId=0;NET.bmId=0;NET.ackOK=true;NET.lastAct=0;
+ NET.mid=R.m;NET.bmode=mode;NET.rv=R.v;NET.myT=me[4];NET.flip=netTeamMode(mode)&&me[4]===1;NET.lq=0;NET.le=0;NET.buf=[];NET.off=null;NET.hist=[];NET.tr=[];NET.acts=[];NET.fin=0;NET.bnId=0;NET.bmId=0;NET.ackOK=true;NET.lastAct=0;
  NET.lqT=performance.now();MCTX=null;AU.init();loadMap(mp);
  const b=R.l.map(netMk),P=b[R.l.indexOf(me)];P.pup=0;P.hum=1;
  G={mode,map:mp,b,P,proj:[],gems:[],cubes:[],fx:[],txt:[],traps:[],zones:[],sticks:[],feed:[],mineT:3,time:mode==='boss'?180:mode==='hunt'?120:150,cdTeam:-1,cd:0,phase:'ready',phaseT:4.6,vs:true,round:1,wins:[0,0],poison:0,rtime:0,shake:0,banner:null,result:null,endT:0,kx:0,ky:0,lights:[],hbT:0,mod:null,ctx:null,net:1,netc:1};
@@ -6096,14 +6098,14 @@ function netApply(S){if(!G||!G.net||state!=='play'||G.netDone||S.q<=NET.lq)retur
  S.H.forEach((h,i)=>{const b=NET.ros[i];if(!b)return;const x=nfx(h[0]),y=nfy(h[1]),g=k=>h[k]||0,tm=k=>h[k]?now+h[k]/10:0;pos[i]=[x,y];
   const dead=!!(h[5]&1);
   if(dead&&!b.dead){b.dead=true;b.hp=0;b.dash=b.leap=b.chain=null;b.z=0;b.deadT=now;b.resp=b===G.P?3:99}
-  else if(!dead&&b.dead){netRevive(b,x,y);if(b===G.P)NET.hist=[];else for(const q of NET.buf)q.p[i]=[x,y]}
+  else if(!dead&&b.dead){netRevive(b,x,y);if(b===G.P){NET.hist=[];NET.tr=[]}else for(const q of NET.buf)q.p[i]=[x,y]}
   if(b!==G.P)b.face=nfa(h[2]/100);
   if(b.cubes!==g(9)){b.cubes=g(9);stats(b)}b.max=h[4]||b.max;b.hp=dead?0:h[3];
   if(b!==G.P||NET.ackOK){b.sup=g(7)/100;b.gad=g(11);b.gadT=tm(12)}
   if(b!==G.P)b.ammo=g(6)/10;
   b.gems=g(8);b.odg=g(13)/100;b.plates=g(14);b.bty=g(15)||b.bty;if(b.boss)b.ph=g(16);
   b.shield=tm(17);b.armor=tm(18);b.slow=tm(19);b.root=tm(20);b.stun=tm(21);b.spdUp=tm(22);b.dmgUp=tm(23);b.reveal=tm(24);b.cloak=tm(25);b.odT=tm(26);b.vuln=tm(27);b.rootK=h[5]&2?'ice':'vine';
-  if(b===G.P){if(g(10)>=NET.lastAct)NET.ackOK=true;netCorrect(x,y,g(10))}
+  if(b===G.P){if(g(10)>=NET.lastAct)NET.ackOK=true;netCorrect(x,y,g(10),S.K?S.K[i]|0:-1)}
   else if(!NET.buf.length){b.x=x;b.y=y}});
  NET.buf.push({t:S.t/1000,p:pos});if(NET.buf.length>40)NET.buf.shift();
  if(S.g){const o=[];for(let i=0;i<S.g.length;i+=2){const x=nfx(S.g[i]),y=nfy(S.g[i+1]);const old=G.gems.find(q=>!o.includes(q)&&Math.abs(q.x-x)<24&&Math.abs(q.y-y)<24);
@@ -6124,13 +6126,18 @@ function netTiles(X,C){const N=ROWS*COLS,mk=k=>NET.flip?N-1-k:k;
   else if(old==='#'||old==='B'){burst(cx,cy,old==='#'?TH.stone.front:TH.bush[2],10,260,6)}
   if(typeof vBreak==='function'&&old!=='X'){try{vBreak(tx,ty,old)}catch(e){}}}
  if(C)for(let i=0;i<C.length;i+=2){const k=mk(C[i]),hp=C[i+1]*10;const M=CRATE.has(k)?CRATE:TILEHP.has&&TILEHP.has(k)?TILEHP:null;if(!M)continue;if(hp<M.get(k))CRF.set(k,now+.08);M.set(k,hp)}}
-function netCorrect(x,y,ack){const P=G.P;if(P.dead||P.dash||P.leap||P.chain)return;
- while(NET.hist.length&&NET.hist[0].s<ack)NET.hist.shift();const h=NET.hist[0];if(!h||h.s!==ack){const ex=x-P.x,ey=y-P.y;if(Math.hypot(ex,ey)>3*T){P.x=x;P.y=y;NET.hist=[]}return}
- const ex=x-h.x,ey=y-h.y,e=Math.hypot(ex,ey);if(e<3){NET.cx=NET.cy=0;return}
- if(e>2.5*T){P.x+=ex;P.y+=ey;NET.cx=NET.cy=0;for(const q of NET.hist){q.x+=ex;q.y+=ey}return}
+function netCorrect(x,y,ack,el){const P=G.P;if(P.dead||P.dash||P.leap||P.chain)return;
+ while(NET.hist.length&&NET.hist[0].s<ack)NET.hist.shift();const h=NET.hist[0];if(!h||h.s!==ack){const ex=x-P.x,ey=y-P.y;if(Math.hypot(ex,ey)>3*T){netShift(x-P.x,y-P.y,true)}return}
+ // where was my hero on my own screen at the moment the host's picture shows? (same input, same time since it began)
+ let mx=h.x,my=h.y;if(el>=0&&h.t){const tt=h.t-h.dt+el,TR=NET.tr;if(!TR.length||tt<TR[0].t)return;
+  if(tt>=TR[TR.length-1].t){mx=P.x;my=P.y}else{for(let i=TR.length-1;i>0;i--){const a=TR[i-1],c=TR[i];if(a.t<=tt){const k=c.t>a.t?(tt-a.t)/(c.t-a.t):0;mx=a.x+(c.x-a.x)*k;my=a.y+(c.y-a.y)*k;break}}}}
+ const ex=x-mx,ey=y-my,e=Math.hypot(ex,ey);if(e<4){NET.cx=NET.cy=0;return}
+ if(e>2.5*T){netShift(ex,ey,true);return}
  NET.cx=ex;NET.cy=ey}
+// move my hero (and what I remember of its path) by a correction
+function netShift(dx,dy,jump){const P=G.P;if(jump){P.x+=dx;P.y+=dy;NET.cx=NET.cy=0}for(const q of NET.hist){q.x+=dx;q.y+=dy}for(const q of NET.tr){q.x+=dx;q.y+=dy}}
 function netSmooth(dt){const P=G.P;if(!NET.cx&&!NET.cy)return;if(P.dead||P.dash||P.leap||P.chain){NET.cx=NET.cy=0;return}const q=1-Math.exp(-dt*9),cx=NET.cx*q,cy=NET.cy*q;
- const ox=P.x,oy=P.y;moveEnt(P,cx,cy);const dx=P.x-ox,dy=P.y-oy;for(const h of NET.hist){h.x+=dx;h.y+=dy}NET.cx-=cx;NET.cy-=cy;if(Math.abs(NET.cx)+Math.abs(NET.cy)<.3)NET.cx=NET.cy=0}
+ const ox=P.x,oy=P.y;moveEnt(P,cx,cy);const dx=P.x-ox,dy=P.y-oy;netShift(dx,dy,false);NET.cx-=cx;NET.cy-=cy;if(Math.abs(NET.cx)+Math.abs(NET.cy)<.3)NET.cx=NET.cy=0}
 function netInterp(dt){if(!NET.buf.length)return;const rt=performance.now()/1000+(NET.off||0)-NET.DL,B=NET.buf;let a=B[0],c=B[B.length-1];
  for(let i=B.length-1;i>=0;i--)if(B[i].t<=rt){a=B[i];c=B[i+1]||B[i];break}
  const k=c===a?0:clamp((rt-a.t)/(c.t-a.t),0,1);
@@ -6154,7 +6161,9 @@ update=function(dt){if(!G||!G.net)return _netUpd(dt);
  // no new update from the host for 15 s (its end-of-match update was lost, or the host left the game): back to the room's lobby
  if(NET.lqT&&performance.now()-NET.lqT>4000&&!NET.waitMsg){NET.waitMsg=1;toast('방장 쪽 소식을 기다리는 중이에요…')}else if(NET.lqT&&performance.now()-NET.lqT<1000)NET.waitMsg=0;
  if(NET.lqT&&performance.now()-NET.lqT>15000){NET.lqT=0;netToLobby('방장의 경기 소식이 끊겨 방 대기실로 돌아왔어요');return}
- netInterp(dt);netSmooth(dt);netSendInput()};
+ netInterp(dt);netSmooth(dt);NET.fdt=dt*1000;
+ {const P=G.P,tr=NET.tr;if(P.dead||P.dash||P.leap||P.chain)tr.length=0;else{tr.push({t:performance.now(),x:P.x,y:P.y});if(tr.length>150)tr.shift()}}
+ netSendInput()};
 
 // ================= ROOM CARD (lobby) =================
 function netInjectUI(){if($('netP'))return;
