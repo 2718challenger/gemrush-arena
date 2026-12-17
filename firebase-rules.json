@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      ".indexOn": ["t"],
+      ".read": "query.orderByChild === 't' && query.endAt <= now - 21600000 && query.limitToFirst <= 20",
+      "$code": {
+        ".read": true,
+        ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && data.child('t').val() < now - 21600000)",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{4}$/) && newData.hasChildren(['h', 't', 'v'])",
+        "h": { ".validate": "newData.isString() && newData.val().matches(/^d[a-z0-9]{6}$/)" },
+        "t": { ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() <= now && newData.val() > now - 60000))" },
+        "v": { ".validate": "newData.val() === 1" },
+        "x": {
+          ".write": "!data.exists() && data.parent().exists()",
+          ".validate": "newData.val() === true"
+        },
+        "p": {
+          "$g": {
+            ".validate": "$g.matches(/^[a-z0-9]{8}$/)",
+            "o": {
+              ".write": "!data.exists() && data.parent().parent().parent().exists() && !data.parent().parent().parent().child('x').exists()",
+              ".validate": "newData.isString() && newData.val().length <= 700"
+            },
+            "a": {
+              ".write": "!data.exists() && data.parent().child('o').exists()",
+              ".validate": "newData.isString() && newData.val().length <= 700"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
