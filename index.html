@@ -1341,14 +1341,14 @@ function useGadget(e){if(!canAct(e)||e.gad<=0||now<e.gadT)return false;e.gad--;e
   case'shock':for(const o of G.b)if(o.team!==e.team&&!o.dead&&dist(o,e)<3*T){fx({k:'zap',x:e.x,y:e.y-6,x2:o.x,y2:o.y-6,life:.3});hurt(o,400*e.dm,e,0);o.slow=now+2}break;
   case'push':nova(e,2.4*T,300*e.dm,120,false);break;}
  AU.play('gadget',e.x,e.y);return true}
-function hurt(t,amt,src,charge,quiet){if(t.dead||now<t.shield||t.leap)return;if(t.k==='kuma'&&src&&src!==t&&Math.abs(angD(t.dface,Math.atan2(src.y-t.y,src.x-t.x)))<1.2){amt*=.7;if(!quiet&&Math.random()<.5)burst(t.x+Math.cos(t.dface)*t.r,t.y-6+Math.sin(t.dface)*t.r,'#ffcf6a',4,140,3)}if(src&&src!==t&&src.h&&!src.h.mon)amt*=DMGK;if(src&&G.mod&&G.mod.dmg)amt*=G.mod.dmg;if(src&&now<src.dmgUp)amt*=1.25;if(now<t.armor)amt*=.6;if(now<t.vuln)amt*=1.1;if(t.plates>0){amt*=1-.08*t.plates;if(!quiet&&src&&now>t.plateT){t.plates--;t.plateT=now+.4;burst(t.x,t.y-10,'#c9b08a',6,170,4)}}amt=Math.round(amt);t.hp-=amt;t.lastHurt=now;if(!quiet)t.flash=now+.09;
+function hurt(t,amt,src,charge,quiet){if(t.dead||now<t.shield||t.leap)return;if(t.k==='kuma'&&src&&src!==t&&Math.abs(angD(t.dface,Math.atan2(src.y-t.y,src.x-t.x)))<1.2){amt*=.7;if(!quiet&&Math.random()<.5)burst(t.x+Math.cos(t.dface)*t.r,t.y-6+Math.sin(t.dface)*t.r,'#ffcf6a',4,140,3)}if(src&&src!==t&&src.h&&!src.h.mon)amt*=DMGK;if(src&&G.mod&&G.mod.dmg)amt*=G.mod.dmg;if(src&&now<src.dmgUp)amt*=1.25;if(now<t.armor)amt*=.6;if(now<t.vuln)amt*=1.1;if(t.plates>0){amt*=1-.08*t.plates;if(!quiet&&src&&now>t.plateT){t.plates--;t.plateT=now+.4;burst(t.x,t.y-10,'#c9b08a',6,170,4)}}amt=amt>0?Math.max(10,Math.round(amt/10)*10):0;t.hp-=amt;t.lastHurt=now;if(!quiet)t.flash=now+.09;
  if(src){src.dmg+=amt;if(charge&&!src.dead){const was=src.sup;src.sup=Math.min(1,src.sup+charge*(G.mod&&G.mod.chg||1));if(was<1&&src.sup>=1&&src===G.P){AU.play('ready');vib(40)}}}
  if(!quiet){t.hurtT=now;if(src&&src!==t)t.hitFrom=Math.atan2(src.y-t.y,src.x-t.x)}
  if(src===G.P&&t!==G.P){AU.play('hitme');if(amt>=700&&!quiet)G.hs=Math.max(G.hs,.03)}
  if(t===G.P&&!quiet){G.shake=Math.max(G.shake,clamp(amt/2600,.08,.3));if(src&&src!==t)t.hitT=now;vib(22)}
  popText(t.x,t.y-44,amt,quiet?'#ffb43a':t.team===0&&G.mode!=='sd'||t===G.P?'#ff8080':'#ffffff',amt>=1000);if(!quiet){AU.play(t===G.P?'hurt':'hit',t.x,t.y);fx({k:'hit',x:t.x+rnd(-6,6),y:t.y-8+rnd(-6,6),life:.16,a:rnd(0,6)})}
  if(t.hp<=0){if(src===G.P||t===G.P)G.hs=.1;kill(t,src)}}
-function heal(t,amt,src){if(t.dead)return;if(src&&src.k==='moss'&&src.hasSP)amt*=1.4;const a=Math.min(amt,t.max-t.hp);if(a<=0)return;t.hp+=a;popText(t.x,t.y-44,'+'+Math.round(a),'#7dff8a');
+function heal(t,amt,src){if(t.dead)return;if(src&&src.k==='moss'&&src.hasSP)amt*=1.4;const q=amt>0?Math.max(10,Math.round(amt/10)*10):0,a=Math.min(q,t.max-t.hp);if(a<=0)return;t.hp+=a;t.vhp=now;popText(t.x,t.y-44,'+'+Math.round(a),'#7dff8a');
  for(let i=0;i<4;i++)fx({k:'plus',x:t.x+rnd(-14,14),y:t.y-rnd(0,20),vy:-40,life:.7});AU.play('heal',t.x,t.y)}
 function applyBurn(t,src){t.burn={until:now+1.6,next:now+.5,per:110*src.dm*(src.hasSP&&src.k==='flare'?2:1),src}}
 function knock(o,fx_,fy,d){if(o.boss)return;const a=Math.atan2(o.y-fy,o.x-fx_);for(let i=0;i<6;i++)moveEnt(o,Math.cos(a)*d/6,Math.sin(a)*d/6)}
@@ -1545,7 +1545,7 @@ function update(dt){if(G.hs>0)G.hs-=dt;now+=dt;G.shake=Math.max(0,G.shake-dt);st
   if(b.buf){if(now>b.buf.until)b.buf=null;else if(now-b.lastShot>=SHOTGAP&&b.ammo>=1){const q=b.buf;b.buf=null;fire(b,q.ang,q.d)}}
   if(b.burn){if(now>=b.burn.next){b.burn.next+=.5;hurt(b,b.burn.per,b.burn.src,0,true)}if(b.dead)continue;if(b.burn&&now>b.burn.until)b.burn=null;else if(b.burn&&Math.random()<dt*14)fx({k:'p',x:b.x+rnd(-10,10),y:b.y-rnd(0,24),vx:0,vy:-60,life:.35,col:Math.random()<.5?'#ffb43a':'#ff5a2a',r:4})}
   if(b.ammo<3){let rk=G.mod&&G.mod.rld||1;if(b.k==='toki'&&G.zones.some(z=>z.kind==='turret'&&z.o===b&&dist(z,b)<3*T))rk*=1.4;b.ammo=Math.min(3,b.ammo+rk*dt/(b.h.reload*RLD))}
-  if(!(G.mod&&G.mod.noRegen)&&!b.boss&&!b.obj&&now-b.lastHurt>REGEN.delay&&now-b.lastAtk>REGEN.delay&&b.hp<b.max){b.hp=Math.min(b.max,b.hp+b.max*REGEN.rate*dt);if(Math.random()<dt*3)fx({k:'plus',x:b.x+rnd(-12,12),y:b.y-rnd(0,16),vy:-30,life:.6})}
+  if(!(G.mod&&G.mod.noRegen)&&!b.boss&&!b.obj&&now-b.lastHurt>REGEN.delay&&now-b.lastAtk>REGEN.delay&&b.hp<b.max){b.vrgT=(b.vrgT||0)+dt;if(b.vrgT>=1){b.vrgT-=1;heal(b,b.max*REGEN.rate,null);for(let i=0;i<4;i++)fx({k:'plus',x:b.x+rnd(-14,14),y:b.y-rnd(0,18),vy:-34,life:.6})}}else b.vrgT=0;
   if(b.leap){const L=b.leap;L.t+=dt;const k=Math.min(1,L.t/L.dur);b.x=L.sx+(L.tx-L.sx)*k;b.y=L.sy+(L.ty-L.sy)*k;b.z=Math.sin(k*Math.PI)*70;b.moving=true;
    if(k>=1){b.leap=null;b.z=0;if(L.pad){burst(b.x,b.y+12,'#d7b47a',10,180,4);AU.play('land',b.x,b.y)}else explode(b.x,b.y,1.7*T,b.h.supDmg*b.dm,b,0,false)}}
   else if(b.chain){const C_=b.chain;b.shield=now+.25;b.moving=true;C_.t-=dt;
@@ -3331,7 +3331,7 @@ function tileStep(b,dt){if(b.dead||b.leap||b.dash||b.chain)return;const tx=Math.
   if(dx||dy){let land=null;for(let L=4.6;L>=2.4;L-=.4){const lx=clamp(b.x+dx*L*T,b.r+2,MW-b.r-2),ly=clamp(b.y+dy*L*T,b.r+2,MH-b.r-2);const f=freeSpot(lx,ly,b.r);if(f&&at(Math.floor(f.x/T),Math.floor(f.y/T))!=='J'){land=f;break}}
    if(land&&(!b.ai||dist(land,b.gl)<dist(b,b.gl))){b.leap={sx:b.x,sy:b.y,tx:land.x,ty:land.y,t:0,dur:.62,pad:1};b.jpT=now+1.4;b.path=null;
     fx({k:'ring',x:b.x,y:b.y,r:T*.7,life:.3,col:'255,230,120'});burst(b.x,b.y+10,'#ffe14a',10,200,4);AU.play('whoosh',b.x,b.y)}}}
- if(ch==='H'&&b.hp<b.max&&now>(b.hsT||0)){b.hsT=now+.5;b.hp=Math.min(b.max,b.hp+b.max*.06);fx({k:'plus',x:b.x+rnd(-10,10),y:b.y-rnd(4,20),vy:-40,life:.6});if(b===G.P&&Math.random()<.3)AU.play('heal',b.x,b.y)}
+ if(ch==='H'&&b.hp<b.max&&now>(b.hsT||0)){b.hsT=now+.5;heal(b,b.max*.06,null);fx({k:'plus',x:b.x+rnd(-10,10),y:b.y-rnd(4,20),vy:-40,life:.6});if(b===G.P&&Math.random()<.3)AU.play('heal',b.x,b.y)}
  if(ch==='S'){const ph=ventPhase(),cyc=Math.floor((now-(G.ventT0||0))/5);if(ph>=4.2&&b.ventC!==cyc){b.ventC=cyc;hurt(b,500,null,0);if(!b.dead)b.slow=now+.6}}}
 
 // ---- zone control ----
@@ -4127,7 +4127,7 @@ function showHeroes(){const n=KEYS.filter(own).length;
 const spdTxt=v=>v>=190?'매우 빠름':v>=175?'빠름':v>=165?'보통':'느림';
 function showHero(k){const h=HEROES[k],s=HS(k),lv=s?s.lv:1,m=mult(lv),m2=mult(lv+1),mx=s&&lv<MAXLV;
  const dmgS=v=>h.pellets>1&&h.atk!=='flame'?`${Math.round(v)}×${h.pellets}`:Math.round(v);
- const DK=typeof DMGK==='number'?DMGK:1;const rows=[['체력',h.hp*m,h.hp*m2,h.hp*m/7300],['공격 피해',h.dmg*m*DK,h.dmg*m2*DK,h.dmg*h.pellets*m/2400,1],['슈퍼 피해',h.supDmg*m*DK,h.supDmg*m2*DK,h.supDmg*m/2400],['사거리',null,null,h.range/10,0,`${h.range}칸`],['재장전',null,null,1.4/h.reload/1.6,0,`${h.reload}초`],['이동 속도',null,null,(h.spd-140)/65,0,spdTxt(h.spd)]];
+ const DK=typeof DMGK==='number'?DMGK:1;const rows=[['체력',Math.round(h.hp*m/10)*10,Math.round(h.hp*m2/10)*10,h.hp*m/7300],['공격 피해',h.dmg*m*DK,h.dmg*m2*DK,h.dmg*h.pellets*m/2400,1],['슈퍼 피해',h.supDmg*m*DK,h.supDmg*m2*DK,h.supDmg*m/2400],['사거리',null,null,h.range/10,0,`${h.range}칸`],['재장전',null,null,1.4/h.reload/1.6,0,`${h.reload}초`],['이동 속도',null,null,(h.spd-140)/65,0,spdTxt(h.spd)]];
  const rd=ROAD.find(r=>r.r.hero===k);
  // gadget (2) and trait (3): show the one this hero has picked, so the card changes when the pick changes
  const xsel=i=>{if(!s||typeof altG!=='function'||!altG(k))return{x:h.sk[i],alt:-1};const isG=i===2,h0=isG?s.gad:s.sp,h1=isG?s.g2:s.p2,sel=(isG?s.gs:s.ps)===1?1:0,cur=h0&&h1?sel:h1?1:h0?0:-1;
@@ -4295,7 +4295,7 @@ hurt=function(t,amt,src,charge,quiet){if(t.dead||now<t.shield||t.leap)return _hu
  if(hasG(t,'plate'))f*=.93;if(t.altP==='iron'&&t.hp<t.max*.4)f*=.8;if(now<(t.odT||0))f*=typeof odIn==='function'?odIn(t,src):.85;
  const hp0=t.hp;_hurt(t,amt*f,src,charge?charge*cf:charge,quiet);const dealt=Math.max(0,hp0-Math.max(0,t.hp));
  if(src&&src!==t&&dealt>0&&!src.dead&&src.team!==t.team){
-  if(src.altP==='vamp'&&!t.obj)src.hp=Math.min(src.max,src.hp+dealt*.08);
+  if(src.altP==='vamp'&&!t.obj)heal(src,dealt*.08,null);
   if(src.altP==='swift'&&!quiet)src.spdUp=Math.max(src.spdUp||0,now+.8);
   if(src.hasOD&&now>=(src.odT||0)&&src.odg<1){const was=src.odg;src.odg=Math.min(1,src.odg+dealt/(16000*src.dm));if(was<1&&src.odg>=1&&src===G.P){AU.play('ready');popText(src.x,src.y-60,'오버드라이브 준비!','#d9a0ff')}}}};
 const _knock=knock;knock=function(o,a,b,d){if(o.obj)return;_knock(o,a,b,d)};
@@ -4371,8 +4371,8 @@ const _update=update;
 update=function(dt){_update(dt);if(!G||G.phase!=='play')return;
  for(const b of G.b){if(b._wd&&!b.dead)onSpawn(b);b._wd=b.dead;if(b.dead||b.obj)continue;
   if(b.altP==='rapid'&&b.ammo<3)b.ammo=Math.min(3,b.ammo+.15*dt/(b.h.reload*RLD));
-  if(b.altP==='bushheal'&&inBush(b)&&now-b.lastHurt>1&&b.hp<b.max)b.hp=Math.min(b.max,b.hp+b.max*.07*dt);
-  if(hasG(b,'mend')&&b.hp<b.max&&now-b.lastHurt>REGEN.delay-1&&now-b.lastHurt<=REGEN.delay&&now-b.lastAtk>REGEN.delay-1&&!(G.mod&&G.mod.noRegen))b.hp=Math.min(b.max,b.hp+b.max*REGEN.rate*dt);
+  if(b.altP==='bushheal'&&inBush(b)&&now-b.lastHurt>1&&b.hp<b.max){b.vbhT=(b.vbhT||0)+dt;if(b.vbhT>=1){b.vbhT-=1;heal(b,b.max*.07,null)}}else b.vbhT=0;
+  {const mc=hasG(b,'mend')&&b.hp<b.max&&now-b.lastHurt>REGEN.delay-1&&now-b.lastAtk>REGEN.delay-1&&!(G.mod&&G.mod.noRegen);if(!mc)b.vmd=0;else if(now-b.lastHurt<=REGEN.delay&&!b.vmd){b.vmd=1;heal(b,b.max*REGEN.rate,null)}}
   if(now<(b.odT||0)&&Math.random()<dt*10)fx({k:'p',x:b.x+rnd(-12,12),y:b.y-rnd(0,26),vx:0,vy:-50,life:.4,col:'#d9a0ff',r:4})}};
 function onSpawn(b){if(b.altP==='quick')b.sup=Math.max(b.sup,.5)}
 
@@ -4391,8 +4391,10 @@ function vaultShot(b){const v=vaultOf(1-b.team);if(!v||v.dead||b.ammo<1||b.atkCd
 const GOALW=[6*T,11*T];   // goal mouth 5 tiles wide (was 7); matches the wall gap in TOP_G1/TOP_G2 row 0
 const goalOf=t=>({x:MW/2,y:t===1?.4*T:MH-.4*T});   // team 1 defends the top goal
 function resetBall(){G.ball={x:MW/2,y:MH/2,vx:0,vy:0,z:0,vz:0,c:null,nop:null,nopT:0,last:null,spin:0}}
-function dropBall(b){const B=G.ball;if(!B||B.c!==b)return;B.c=null;const a=rnd(0,6.28);B.vx=Math.cos(a)*120;B.vy=Math.sin(a)*120;B.nop=b;B.nopT=now+.6}
-function kickBall(e,ang,pw){const B=G.ball;B.c=null;const sp=380+560*pw;B.x=e.x+Math.cos(ang)*(e.r+10);B.y=e.y+Math.sin(ang)*(e.r+10);
+// 12.17j: the ball flies at 70% of the old speed and slows down more gently, so a kick still reaches as far
+const BALLK=.7,BALLF=Math.pow(.28,BALLK);
+function dropBall(b){const B=G.ball;if(!B||B.c!==b)return;B.c=null;const a=rnd(0,6.28);B.vx=Math.cos(a)*120*BALLK;B.vy=Math.sin(a)*120*BALLK;B.nop=b;B.nopT=now+.6}
+function kickBall(e,ang,pw){const B=G.ball;B.c=null;const sp=(380+560*pw)*BALLK;B.x=e.x+Math.cos(ang)*(e.r+10);B.y=e.y+Math.sin(ang)*(e.r+10);
  if(hitsSolid(B.x,B.y,8)){B.x=e.x;B.y=e.y}
  B.vx=Math.cos(ang)*sp;B.vy=Math.sin(ang)*sp;B.vz=pw>=1?260:120;B.z=4;B.nop=e;B.nopT=now+.45;B.last=e;e.lastAtk=now;e.face=ang;e.rec=1;
  burst(B.x,B.y,'#fff',8,200,3);AU.play(pw>=1?'super':'shot',e.x,e.y);if(pw>=1){fx({k:'ring',x:B.x,y:B.y,r:T,life:.3,col:'255,255,255'})}}
@@ -4410,7 +4412,7 @@ function ballStep(dt){const B=G.ball;if(!B)return;
   const blk=(x,y)=>{if(x<8||x>MW-8||y<8||y>MH-8)return true;const ch=at(Math.floor(x/T),Math.floor(y/T));return ch==='#'||ch==='C'||ch==='D'||ch==='X'};
   if(blk(nx,B.y)){B.vx*=-.6;}else B.x=nx;
   if(blk(B.x,ny)){B.vy*=-.6;}else B.y=ny}
- const fr=Math.pow(.28,dt);B.vx*=fr;B.vy*=fr;if(Math.abs(B.vx)+Math.abs(B.vy)<8)B.vx=B.vy=0;
+ const fr=Math.pow(BALLF,dt);B.vx*=fr;B.vy*=fr;if(Math.abs(B.vx)+Math.abs(B.vy)<8)B.vx=B.vy=0;
  if(B.z<26){let best=null,bd=1e9;for(const b of G.b){if(b.dead||b.obj||b.leap||b.minion||(b===B.nop&&now<B.nopT))continue;const d=Math.hypot(b.x-B.x,b.y-B.y);if(d<b.r+12&&d<bd){bd=d;best=b}}
   if(best){B.c=best;B.last=best;AU.play('gem',best.x,best.y)}}}
 function goalScored(t){const B=G.ball;B.vx=B.vy=0;const sc=B.last&&B.last.team===t?B.last:null;if(sc)sc.goals=(sc.goals||0)+1;
@@ -5735,6 +5737,203 @@ drawCube=function(g,x,y,s,glow){g.save();g.translate(x,y);g.scale(s,s);
 </script>
 <script>
 'use strict';
+// ================= gadgets: aim first, then use or cancel; and the wider gadget set (keys v_...) =================
+// Gadget button and F key now work like the attack: drag (or hold F and point) to aim, let go to use,
+// drag back to the middle (or right click / Esc while F is held) to cancel. A quick tap still aims by itself.
+// The aim travels online with the gadget (net.js). New gadgets are built from a "how it reaches" part and
+// "what it does" parts; their table lives in vlate.js (VG below is filled there). All original.
+const VG={};
+const vHost=()=>!G.netc;
+const vKey=e=>e&&(e.altG||(e.h&&e.h.gad));
+const vSpec=e=>{const k=vKey(e);return typeof k==='string'&&k.slice(0,2)==='v_'?VG[k]||null:null};
+function vList(){if(!G.vq||G.vqP!==G.proj){G.vq=[];G.vqP=G.proj}return G.vq}
+
+// ---- where the gadget goes ----
+function vAutoAim(e,sp,keep){
+ const R=((sp&&(sp.L||sp.r))||3)*T+2.5*T;
+ if(sp&&(sp.d==='ally')){let best=null,bv=1e9;for(const o of G.b){if(o===e||o.team!==e.team||o.dead||o.obj)continue;const dd=dist(o,e);if(dd>R)continue;const v=o.hp/o.max+dd/(30*T);if(v<bv){bv=v;best=o}}
+  if(best)return{a:Math.atan2(best.y-e.y,best.x-e.x),d:dist(best,e)}}
+ const off=sp&&(sp.E||sp.d==='swap'||sp.d==='hook'||sp.d==='tether');
+ if(off){let best=null,bd=R;for(const o of G.b){if(o.team===e.team||o.dead||o.obj||o.leap||!visibleTo(o,e.team))continue;const dd=dist(o,e);if(dd<bd){bd=dd;best=o}}
+  if(best)return{a:Math.atan2(best.y-e.y,best.x-e.x),d:bd}}
+ return{a:isFinite(e.face)?e.face:0,d:null}}
+function vAim(e,sp){const g=e.gAim;e.gAim=null;if(g&&now-g.t<.6&&isFinite(g.a))return{a:g.a,d:isFinite(g.d)?g.d:null,man:1};return vAutoAim(e,sp)}
+function vPt(e,a,d,L){const M=L*T,l=clamp(d==null?M:d,T*.5,M);return{x:clamp(e.x+Math.cos(a)*l,T,MW-T),y:clamp(e.y+Math.sin(a)*l,T,MH-T)}}
+function vRay(x,y,a,L){const c=Math.cos(a),s=Math.sin(a);for(let t=10;t<L;t+=10)if(hitsSolid(x+c*t,y+s*t,4))return Math.max(10,t-6);return L}
+function vSeg(e,x0,y0,a,L,w){const c=Math.cos(a),s=Math.sin(a),out=[];
+ for(const o of G.b){if(o.team===e.team||o.dead||o.leap)continue;const dx=o.x-x0,dy=o.y-y0,t=dx*c+dy*s;if(t<-o.r||t>L+o.r)continue;if(Math.abs(-dx*s+dy*c)<w/2+(o.r||16))out.push({o,t})}
+ out.sort((u,v)=>u.t-v.t);return out}
+function vBeam(e,x,y,x2,y2,w,style){h6Add({type:'beamfx',o:e,team:e.team,x,y,x2,y2,w,style,born:now,end:now+.35,k:e.k})}
+
+// ---- what it does ----
+function vFoe(e,o,E,x,y){if(!o||o.dead||!E)return;const host=vHost();
+ if(E.dmg&&host){const h0=o.hp;hurt(o,E.dmg*e.dm,e,0);if(E.drain&&!o.obj&&h0>o.hp)heal(e,(h0-o.hp)*E.drain,e)}
+ if(E.knock||E.pull||E.slow||E.rev||E.burn||E.stun||E.root||E.daze)h6Eff(e,o,{knock:E.knock,pull:E.pull,slow:E.slow,reveal:E.rev,burn:E.burn,stun:E.stun,root:E.root,daze:E.daze},x,y);
+ if(o.obj)return;
+ if(E.sil&&typeof h2Silence==='function')h2Silence(o,E.sil);
+ if(E.vuln)o.vuln=Math.max(o.vuln||0,now+E.vuln);
+ if(E.weak&&!o.boss){if(!(now<(o.vweak||0)))popText(o.x,o.y-66,'약해짐!','#d0c8e8');o.vweak=Math.max(o.vweak||0,now+E.weak)}
+ if(E.sap&&host&&!o.boss){const s=Math.min(o.sup||0,E.sap);o.sup=(o.sup||0)-s;e.sup=Math.min(1,(e.sup||0)+s)}
+ if(E.dry&&host&&!o.boss)o.ammo=Math.max(0,(o.ammo||0)-E.dry)}
+function vBuff(o,S,e,quiet){if(!S||!o||o.dead||o.obj)return;const m=e&&e.dm||1;
+ if(S.heal)heal(o,S.heal*m,e);
+ if(S.sh)h3Shield(o,S.sh*m,S.shd||3);
+ if(S.spd)o.spdUp=Math.max(o.spdUp||0,now+S.spd);
+ if(S.dr)o.h6dr={end:now+S.dr[1],v:S.dr[0]};
+ if(S.ammo)o.ammo=Math.min(3,(o.ammo||0)+S.ammo);
+ if(S.sup)o.sup=Math.min(1,(o.sup||0)+S.sup);
+ if(S.inv){o.cloak=Math.max(o.cloak||0,now+S.inv);o.lastAtk=Math.min(o.lastAtk,now-1);h6Poof(o.x,o.y,'#b8a0ff')}
+ if(S.cln)h6Clean(o,S.cln);
+ if(S.dmgup)o.dmgUp=Math.max(o.dmgUp||0,now+S.dmgup);
+ if(S.imm)o.shield=Math.max(o.shield||0,now+S.imm);
+ if(S.hst)o.vhst=Math.max(o.vhst||0,now+S.hst);
+ if(!quiet)burst(o.x,o.y-10,S.heal?'#7dff8a':S.sh||S.imm||S.dr?'#9fd8ff':'#ffe14a',10,150,4)}
+function vFoesIn(e,x,y,r,E,ox,oy){const L=h2Foes(e,x,y,r);for(const o of L)vFoe(e,o,E,ox??x,oy??y);if(E&&E.dmg&&vHost())crateDmg(x,y,r,E.dmg*e.dm,e);return L}
+function vAlliesIn(e,x,y,r,A){if(A)for(const o of h2Allies(e,x,y,r))vBuff(o,A,e,true)}
+function vRing(e,x,y,r,col){fx({k:'ring',x,y,r,life:.4,col:col||h6Rgb(e.h.bc||'#7dff8a')});burst(x,y,e.h.bc||'#7dff8a',12,220,4)}
+
+// ---- the engine ----
+function vGo(e,sp,a,d){const host=vHost(),L=(sp.L||3)*T,r=(sp.r||1.5)*T,col=e.h.bc||'#7dff8a';e.face=a;
+ switch(sp.d){
+  case'self':vBuff(e,sp.S,e);break;
+  case'team':vAlliesIn(e,e.x,e.y,r,sp.A);fx({k:'ring',x:e.x,y:e.y,r,life:.5,col:'125,255,138'});AU.play('h2drum',e.x,e.y);break;
+  case'ring':vRing(e,e.x,e.y,r);vFoesIn(e,e.x,e.y,r,sp.E);AU.play('punch3',e.x,e.y);break;
+  case'pulse':vList().push({t:'pulse',o:e,at:now+(sp.delay||1),r,E:sp.E,born:now});AU.play('chime3',e.x,e.y);break;
+  case'throw':{const p=vPt(e,a,d,sp.L||4),z=h6Toss(e,p.x,p.y,'vfx',{r});vList().push({t:'land',o:e,at:now+z.dur,x:p.x,y:p.y,r,E:sp.E,A:sp.A,z:sp.z});AU.play('whoosh',e.x,e.y);break}
+  case'mark':{const p=vPt(e,a,d,sp.L||5),dl=sp.delay||.8;h6Add({type:'strike',o:e,team:e.team,x:p.x,y:p.y,r,at:now+dl,born:now,end:now+dl+.05,dmg:0,E:null,k:e.k});vList().push({t:'land',o:e,at:now+dl,x:p.x,y:p.y,r,E:sp.E,quiet:1});break}
+  case'line':{const len=vRay(e.x,e.y,a,L),w=(sp.w||.8)*T;for(const h of vSeg(e,e.x,e.y,a,len,w))vFoe(e,h.o,sp.E,e.x,e.y);vBeam(e,e.x,e.y-8,e.x+Math.cos(a)*len,e.y-8+Math.sin(a)*len,w,sp.style);AU.play('zap3',e.x,e.y);break}
+  case'bolt':case'hook':case'swap':case'tether':{const len=vRay(e.x,e.y,a,L),h=vSeg(e,e.x,e.y,a,len,.5*T)[0],o=h&&h.o,ex=o?o.x:e.x+Math.cos(a)*len,ey=o?o.y:e.y+Math.sin(a)*len;
+   vBeam(e,e.x,e.y-8,ex,ey-8,sp.d==='tether'?6:9,sp.style);AU.play(sp.d==='hook'?'whoosh':'zap3',e.x,e.y);if(!o)break;
+   if(sp.d==='hook'&&!o.obj&&!o.boss&&h2CC(o))h6Pull(o,e.x,e.y,Math.max(0,dist(o,e)-e.r-o.r-6));
+   if(sp.d==='swap'&&!o.obj&&!o.boss&&h2CC(o)){const ax=e.x,ay=e.y,f1=freeSpot(o.x,o.y,e.r),f2=freeSpot(ax,ay,o.r);if(f1&&f2){h6Poof(e.x,e.y,col);h6Poof(o.x,o.y,col);e.x=f1.x;e.y=f1.y;o.x=f2.x;o.y=f2.y;AU.play('blink',e.x,e.y)}}
+   if(sp.d==='tether'){vList().push({t:'teth',o:e,v:o,end:now+(sp.dur||3),next:now+.5,E:sp.E,L:L*1.5});break}
+   vFoe(e,o,sp.E,e.x,e.y);break}
+  case'fan':{const n=sp.n||3;for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.24,len=vRay(e.x,e.y,b,L),h=vSeg(e,e.x,e.y,b,len,.45*T)[0];vBeam(e,e.x,e.y-8,h?h.o.x:e.x+Math.cos(b)*len,(h?h.o.y:e.y+Math.sin(b)*len)-8,6,sp.style);if(h)vFoe(e,h.o,sp.E,e.x,e.y)}AU.play('whoosh',e.x,e.y);break}
+  case'cone':{const half=sp.half||.6;for(const o of h6Cone(e,r,half,a))vFoe(e,o,sp.E,e.x,e.y);h6Add({type:'conefx',o:e,team:e.team,x:e.x,y:e.y,r,a,half,born:now,end:now+.35,k:e.k});AU.play('whoosh',e.x,e.y);break}
+  case'wave':{const hit=new Set(),n=4;for(let i=1;i<=n;i++)vList().push({t:'wv',o:e,at:now+i*.1,x:clamp(e.x+Math.cos(a)*L*i/n,T,MW-T),y:clamp(e.y+Math.sin(a)*L*i/n,T,MH-T),ox:e.x,oy:e.y,r:1.15*T,E:sp.E,hit});AU.play('splash3',e.x,e.y);break}
+  case'dash':{const len=L;e.dash={vx:Math.cos(a),vy:Math.sin(a),left:len,hit:new Set(),nodmg:1,spd:sp.spd||950};
+   if(sp.E||sp.end){const E=sp.E||{};e.h6dash={hit:new Set(),dmg:(E.dmg||0)*e.dm,S:{eff:{knock:E.knock,slow:E.slow,stun:E.stun,root:E.root,daze:E.daze,burn:E.burn,reveal:E.rev},end:sp.end||null}}}
+   vBuff(e,sp.S,e,true);AU.play('whoosh',e.x,e.y);break}
+  case'blink':{const D=Math.min(L,d==null?L:Math.max(T,d));let ok=false;for(let dd=D;dd>.5*T;dd-=.25*T){const x=clamp(e.x+Math.cos(a)*dd,e.r,MW-e.r),y=clamp(e.y+Math.sin(a)*dd,e.r,MH-e.r);
+    if(!hitsSolid(x,y,e.r)){burst(e.x,e.y,col,12,220,4);e.x=x;e.y=y;ok=true;break}}
+   burst(e.x,e.y,col,12,220,4);AU.play('blink',e.x,e.y);if(sp.E){vRing(e,e.x,e.y,r);vFoesIn(e,e.x,e.y,r,sp.E)}vBuff(e,sp.S,e,true);break}
+  case'leap':{const p=vPt(e,a,d,sp.L||4),f=freeSpot(p.x,p.y,e.r)||{x:e.x,y:e.y},dur=.55;e.leap={sx:e.x,sy:e.y,tx:f.x,ty:f.y,t:0,dur,pad:1};vList().push({t:'leapL',o:e,at:now+dur+.02,r,E:sp.E,S:sp.S});AU.play('whoosh',e.x,e.y);break}
+  case'zone':{const p=vPt(e,a,d,sp.L||4),Z=sp.z||{};h6Add({type:'zone',o:e,team:e.team,x:p.x,y:p.y,r,S:{tick:Z.tick||.5,m:0,slow:Z.slow,daze:Z.daze,pull:Z.pull,heal:Z.heal,endEff:Z.endEff,style:Z.style||'field'},gdmg:(Z.dmg||0)*e.dm,next:now+.1,born:now,end:now+(Z.dur||3),k:e.k});burst(p.x,p.y,col,12,200,4);AU.play('splash3',p.x,p.y);break}
+  case'trap':{const p=vPt(e,a,d,sp.L||3),Q=vList();for(let i=Q.length-1;i>=0;i--)if(Q[i].t==='trap'&&Q[i].o===e)Q.splice(i,1);const f=freeSpot(p.x,p.y,8)||p;Q.push({t:'trap',o:e,team:e.team,x:f.x,y:f.y,r,arm:now+.6,end:now+12,E:sp.E});burst(f.x,f.y,col,8,140,3);AU.play('pop3',f.x,f.y);break}
+  case'orbit':{const E=sp.E||{};e.h6buff={end:now+(sp.dur||3),dr:0,spin:{next:now,tick:.5,r:sp.r||1.6,m:1},eff:{slow:E.slow,burn:E.burn,knock:E.knock,daze:E.daze},dmg:(E.dmg||0)*e.dm};AU.play('whirl3',e.x,e.y);break}
+  case'ally':{let tg=null,bd=1e9;for(const o of G.b){if(o===e||o.team!==e.team||o.dead||o.obj)continue;const dd=dist(o,e);if(dd>L)continue;const da=Math.abs(angD(a,Math.atan2(o.y-e.y,o.x-e.x)));if(da>.7)continue;const v=dd+da*T*3;if(v<bd){bd=v;tg=o}}
+   tg=tg||e;if(tg!==e)vBeam(e,e.x,e.y-8,tg.x,tg.y-8,10,'light');vBuff(tg,sp.A,e);vBuff(e,sp.S,e,true);AU.play('chime3',tg.x,tg.y);break}
+  case'rewind':vList().push({t:'rw',o:e,x:e.x,y:e.y,at:now+(sp.dur||2.5),S:sp.S});burst(e.x,e.y,'#bfe8ff',10,140,3);AU.play('chime3',e.x,e.y);break}
+ if(sp.S&&!['self','dash','blink','leap','ally','rewind'].includes(sp.d))vBuff(e,sp.S,e,true);
+ const tr=R6&&R6[e.k]&&R6[e.k].tr;if(tr&&tr.t==='gadsup')e.sup=Math.min(1,(e.sup||0)+tr.v)}
+
+function vgTick(dt){const Q=vList(),play=G.phase==='play';
+ for(let i=Q.length-1;i>=0;i--){const q=Q[i],e=q.o;
+  if(!play||!e){if(!play&&q.t!=='trap')Q.splice(i,1);continue}
+  switch(q.t){
+   case'pulse':if(now>=q.at){Q.splice(i,1);if(!e.dead){vRing(e,e.x,e.y,q.r);vFoesIn(e,e.x,e.y,q.r,q.E);AU.play('boom',e.x,e.y)}}break;
+   case'land':if(now>=q.at){Q.splice(i,1);if(!q.quiet)vRing(e,q.x,q.y,q.r);vFoesIn(e,q.x,q.y,q.r,q.E);vAlliesIn(e,q.x,q.y,q.r,q.A);if(q.A)fx({k:'ring',x:q.x,y:q.y,r:q.r,life:.5,col:'125,255,138'});
+     if(q.z){const Z=q.z;h6Add({type:'zone',o:e,team:e.team,x:q.x,y:q.y,r:q.r,S:{tick:.5,m:0,slow:Z.slow,daze:Z.daze,pull:Z.pull,heal:Z.heal,style:Z.style||'field'},gdmg:(Z.dmg||0)*e.dm,next:now+.1,born:now,end:now+(Z.dur||3),k:e.k})}
+     if(!q.quiet)AU.play('boom',q.x,q.y)}break;
+   case'wv':if(now>=q.at){Q.splice(i,1);fx({k:'ring',x:q.x,y:q.y,r:q.r,life:.3,col:h6Rgb(e.h.bc||'#ffffff')});burst(q.x,q.y,e.h.bc||'#ffffff',8,180,3);
+     for(const o of h2Foes(e,q.x,q.y,q.r)){if(q.hit.has(o))continue;q.hit.add(o);vFoe(e,o,q.E,q.ox,q.oy)}}break;
+   case'leapL':if(now>=q.at){Q.splice(i,1);if(!e.dead&&!e.leap){if(q.E){vRing(e,e.x,e.y,q.r);vFoesIn(e,e.x,e.y,q.r,q.E)}vBuff(e,q.S,e);AU.play('land',e.x,e.y)}}break;
+   case'rw':if(now>=q.at){Q.splice(i,1);if(!e.dead&&!e.leap&&!hitsSolid(q.x,q.y,e.r)){burst(e.x,e.y,'#bfe8ff',12,200,4);e.x=q.x;e.y=q.y;e.dash=null;burst(e.x,e.y,'#bfe8ff',12,200,4);AU.play('blink',e.x,e.y);vBuff(e,q.S,e,true)}}break;
+   case'teth':{const v=q.v;if(e.dead||!v||v.dead||now>q.end||dist(e,v)>q.L){Q.splice(i,1);break}if(now>=q.next){q.next+=.5;vFoe(e,v,q.E,e.x,e.y)}break}
+   case'trap':{if(now>q.end||e.dead&&now>q.arm+4){Q.splice(i,1);break}if(now<q.arm)break;
+    const L=h2Foes(e,q.x,q.y,q.r).filter(o=>!o.obj);if(L.length){Q.splice(i,1);vRing(e,q.x,q.y,q.r*1.3);vFoesIn(e,q.x,q.y,q.r*1.3,q.E);AU.play('trap3',q.x,q.y)}break}}}
+ if(play)for(const b of G.b){if(b.dead||!(now<(b.vhst||0))||b.ammo>=3)continue;b.ammo=Math.min(3,b.ammo+.8*dt/(b.h.reload*(typeof RLD==='number'?RLD:1)))}}
+
+// ---- hooks ----
+const _vUseGadget=useGadget;
+const V_BACK={roll:1,h2gust:1,h3back:1};// these go the opposite way of the face, so aim them by turning around
+useGadget=function(e){const sp=vSpec(e);
+ if(!sp){const g=e&&e.gAim,man=g&&now-g.t<.6&&isFinite(g.a);if(e)e.gAim=null;
+  if(!man||!e)return _vUseGadget.apply(this,arguments);
+  const k=vKey(e),f0=e.face,ne=nearestEnemy;e.face=V_BACK[k]?g.a+Math.PI:g.a;nearestEnemy=function(x,m){return x===e?null:ne.apply(this,arguments)};
+  let r;try{r=_vUseGadget.apply(this,arguments)}finally{nearestEnemy=ne}if(!r)e.face=f0;else if(V_BACK[k])e.face=g.a;return r}
+ if(!canAct(e)||e.gad<=0||now<e.gadT)return false;
+ if(now<(e.h2sil||0))return false;
+ const A=vAim(e,sp);e.gad--;e.gadT=now+(e.gadCd||5);e.lastGad=now;fx({k:'ring',x:e.x,y:e.y,r:e.r*2.2,life:.35,col:'125,255,138'});
+ vGo(e,sp,A.a,A.d);AU.play('gadget',e.x,e.y);return true};
+const _vHurt=hurt;hurt=function(t,amt,src){if(src&&now<(src.vweak||0))arguments[1]=amt*.7;return _vHurt.apply(this,arguments)};
+const _vUpdate=update;update=function(dt){_vUpdate(dt);if(!G)return;try{vgTick(G.phase==='play'?Math.min(dt,.1):0)}catch(err){console.error(err)}};
+
+// ---- the shape a gadget covers, for the aim picture ----
+const V_LEG={roll:['dash',2.8],h2sandstep:['dash',2.6],h3splash:['dash',3],h5oar:['dash',3],h3back:['dash',2.5],h2gust:['dash',2.5],blink:['blink',2.5],h3hop:['point',3.5,1],
+ h3paintbomb:['point',4,1.4],h4meteor:['point',4,1.6],h5yarn:['point',4,2],h5net:['point',3,1.6],h3bellows:['cone',3,1],h4plank:['cone',4,.5],h3swarm:['fan',6,5],h4buzz:['fan',6,3],h4dove:['fan',6,4],h5bead:['fan',5.5,5],
+ push:['circle',2.4],shock:['circle',3],aura:['circle',3.2],snare:['circle',2.5],stun:['circle',2],pull:['circle',3.2],guard:['circle',3.5],scout:['circle',5]};
+function vgShape(e){const sp=vSpec(e);
+ if(sp){const L=sp.L||3,r=sp.r||1.5;switch(sp.d){
+  case'self':return{t:'self'};case'team':case'ring':case'pulse':case'orbit':return{t:'circle',r};
+  case'throw':case'mark':case'zone':case'trap':case'leap':return{t:'point',L,r};
+  case'line':return{t:'line',L,w:sp.w||.8};case'bolt':case'hook':case'swap':case'tether':case'ally':return{t:'line',L,w:.5};
+  case'fan':return{t:'fan',L,n:sp.n||3};case'cone':return{t:'cone',r,half:sp.half||.6};case'dash':case'wave':return{t:'dash',L};case'blink':return{t:'blink',L,r:sp.E?r:0};case'rewind':return{t:'self'}}}
+ const k=vKey(e);let X=V_LEG[k];
+ if(!X&&typeof R6!=='undefined'&&R6[e.k]){const Gd=typeof k==='string'&&k.slice(0,4)==='h6a_'?R6[e.k].A:R6[e.k].G;if(Gd)X=Gd.t==='dash'?['dash',Gd.L||3]:Gd.t==='bomb'||Gd.t==='field'?['point',Gd.L||3,Gd.r||1.5]:Gd.t==='ring'||Gd.t==='theal'||Gd.t==='tspeed'||Gd.t==='tshield'?['circle',Gd.r||2]:null}
+ if(!X)return{t:'self'};return X[0]==='dash'||X[0]==='blink'?{t:X[0],L:X[1]}:X[0]==='point'?{t:'point',L:X[1],r:X[2]}:X[0]==='cone'?{t:'cone',r:X[1],half:X[2]}:X[0]==='fan'?{t:'fan',L:X[1],n:X[2]}:{t:'circle',r:X[1]}}
+window.vgShape=vgShape;window.vSpec=vSpec;
+function vDrawAim(P,a,f,hint){const S=vgShape(P),g=c,col='125,255,138';g.save();g.lineCap='round';g.lineJoin='round';
+ const z=P.z||0,x=P.x,y=P.y-z,ca=Math.cos(a),sa=Math.sin(a);g.fillStyle=`rgba(${col},.18)`;g.strokeStyle=`rgba(${col},.9)`;g.lineWidth=3;
+ switch(S.t){
+  case'self':g.beginPath();g.arc(x,y,P.r+16,0,7);g.fill();g.stroke();break;
+  case'circle':g.beginPath();g.arc(x,y,S.r*T,0,7);g.fill();g.setLineDash([8,6]);g.stroke();break;
+  case'point':{const l=clamp(f,0,1)*S.L*T,px=clamp(x+ca*Math.max(.5*T,l),T,MW-T),py=clamp(y+sa*Math.max(.5*T,l),T,MH-T);g.setLineDash([6,8]);g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();g.setLineDash([]);
+   g.beginPath();g.arc(px,py,S.r*T,0,7);g.fill();g.stroke();g.strokeStyle=`rgba(${col},.35)`;g.beginPath();g.arc(x,y,S.L*T,0,7);g.stroke();break}
+  case'line':case'dash':case'blink':{const L=S.L*T,w=(S.w||.6)*T;g.translate(x,y);g.rotate(a);g.beginPath();g.rect(0,-w/2,L,w);g.fill();g.stroke();
+   if(S.t==='dash'||S.t==='blink'){g.beginPath();g.moveTo(L-14,-12);g.lineTo(L,0);g.lineTo(L-14,12);g.stroke()}if(S.t==='blink'&&S.r){g.beginPath();g.arc(L,0,S.r*T,0,7);g.stroke()}break}
+  case'fan':{const L=S.L*T,n=S.n||3;for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.24;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(b)*L,y+Math.sin(b)*L);g.stroke()}break}
+  case'cone':{const R=S.r*T;g.beginPath();g.moveTo(x,y);g.arc(x,y,R,a-S.half,a+S.half);g.closePath();g.fill();g.stroke();break}}
+ g.restore();if(hint)label(c,hint,P.x,P.y-z-P.r-58,'#d8ffd0',14)}
+
+// ---- input: touch stick on the gadget button ----
+function vReady(P){return P.gad>0&&now>=P.gadT&&!(now<(P.h2sil||0))}
+addEventListener('pointerdown',ev=>{if(state!=='play'||!G||!G.P||ev.target!==cv)return;const P=G.P,x=ev.clientX,y=ev.clientY;
+ if(G.gk&&ev.button===2){ev.preventDefault();ev.stopImmediatePropagation();G.gk=null;AU.play('click');return}
+ if(!P.hasGad||sticks.gad||!hitBtn(gadBtn,x,y,1.25))return;
+ ev.preventDefault();ev.stopImmediatePropagation();try{AU.init()}catch(_){}if(ev.pointerType!=='mouse')TOUCH=true;
+ if(!vReady(P)||P.dead){useGadget(P);return}
+ try{cv.setPointerCapture(ev.pointerId)}catch(_){}sticks.gad={id:ev.pointerId,ox:x,oy:y,x,y,max:0}},true);
+function vUp(ev){const s=sticks.gad;if(!s||s.id!==ev.pointerId)return;sticks.gad=null;ev.stopImmediatePropagation();if(ev.type==='pointercancel'||!G||state!=='play')return;
+ const P=G.P,dx=s.x-s.ox,dy=s.y-s.oy,l=Math.hypot(dx,dy);
+ if(s.max>=16&&l<AIMC){AU.play('click');return}
+ if(s.max<16){P.gAim=null;useGadget(P);return}
+ const S=vgShape(P);P.gAim={a:Math.atan2(dy,dx),d:clamp(l/70,0,1)*((S.L||S.r||3)*T),t:now};useGadget(P)}
+addEventListener('pointerup',vUp,true);addEventListener('pointercancel',vUp,true);
+// ---- input: hold F to aim at the mouse, let go to use; right click or Esc cancels ----
+addEventListener('keydown',ev=>{if(ev.code!=='KeyF'&&ev.code!=='Escape')return;if(state!=='play'||!G||!G.P||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+ const t=ev.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+ if(ev.code==='Escape'){if(G.gk){G.gk=null;AU.play('click');ev.preventDefault();ev.stopImmediatePropagation()}return}
+ ev.preventDefault();ev.stopImmediatePropagation();if(ev.repeat||G.gk)return;const P=G.P;if(!P||!P.hasGad||P.dead)return;
+ if(!vReady(P)){useGadget(P);return}G.gk={t:now}},true);
+addEventListener('keyup',ev=>{if(ev.code!=='KeyF')return;if(typeof keys!=='undefined')keys.KeyF=false;if(!G||!G.gk)return;G.gk=null;if(state!=='play')return;const P=G.P;if(!P||P.dead)return;
+ if(mouse.on){const w=s2w(mouse);P.gAim={a:Math.atan2(w.y-P.y,w.x-P.x),d:dist(P,w),t:now}}else P.gAim=null;useGadget(P)},true);
+addEventListener('blur',()=>{if(G)G.gk=null;sticks.gad=null});
+
+// ---- pictures: aim, traps, tethers, charging pulses ----
+const _vTrails=vfxTrails;
+vfxTrails=function(){_vTrails.apply(this,arguments);try{vDraw()}catch(err){}};
+function vDraw(){if(!G||!G.P)return;const g=c,P=G.P;
+ if(G.vq&&G.vqP===G.proj)for(const q of G.vq){const e=q.o;if(!e)continue;const tc=q.team===0||e.team===0?'58,141,255':'255,75,75';
+  if(q.t==='trap'){const arm=now>=q.arm,mine=e.team===P.team;g.save();g.globalAlpha=mine?.9:.55;g.strokeStyle=`rgba(${tc},.9)`;g.lineWidth=2;g.setLineDash([4,5]);g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.stroke();g.setLineDash([]);
+   g.fillStyle=e.h.bc||'#ffffff';g.strokeStyle='#1d1530';g.lineWidth=1.6;for(let i=0;i<4;i++){const an=i*1.5708+.785;g.beginPath();g.moveTo(q.x+Math.cos(an)*4,q.y+Math.sin(an)*4);g.lineTo(q.x+Math.cos(an+.35)*11,q.y+Math.sin(an+.35)*11);g.lineTo(q.x+Math.cos(an-.35)*11,q.y+Math.sin(an-.35)*11);g.closePath();g.fill();g.stroke()}
+   if(!arm){g.globalAlpha=.5;g.beginPath();g.arc(q.x,q.y,14,0,7);g.stroke()}g.restore()}
+  else if(q.t==='teth'&&q.v&&!q.v.dead){g.save();g.strokeStyle=`rgba(${h6Rgb(e.h.bc||'#ffffff')},.85)`;g.lineWidth=3;g.setLineDash([7,5]);g.lineDashOffset=-now*60;g.beginPath();g.moveTo(e.x,e.y-(e.z||0)-12);g.lineTo(q.v.x,q.v.y-(q.v.z||0)-12);g.stroke();g.restore()}
+  else if(q.t==='pulse'&&!e.dead){const k=clamp((now-q.born)/Math.max(.1,q.at-q.born),0,1);g.save();g.strokeStyle=`rgba(${tc},.8)`;g.lineWidth=2.5;g.setLineDash([6,6]);g.beginPath();g.arc(e.x,e.y,q.r,0,7);g.stroke();g.setLineDash([]);
+   g.fillStyle=`rgba(${tc},${.1+.2*k})`;g.beginPath();g.arc(e.x,e.y,q.r*k,0,7);g.fill();g.restore()}
+  else if(q.t==='rw'&&!e.dead){const k=clamp((q.at-now)/2.5,0,1);g.save();g.globalAlpha=.35+.3*Math.sin(now*8);g.strokeStyle='#bfe8ff';g.lineWidth=2.5;g.beginPath();g.arc(q.x,q.y,e.r+4,0,7);g.stroke();g.beginPath();g.arc(q.x,q.y,e.r+10,-Math.PI/2,-Math.PI/2+Math.PI*2*k);g.stroke();g.restore()}}
+ if(P.dead||G.phase!=='play')return;
+ const s=sticks.gad;if(s){const dx=s.x-s.ox,dy=s.y-s.oy,l=Math.hypot(dx,dy);if(l>=(s.max>=16?AIMC:16))vDrawAim(P,Math.atan2(dy,dx),l/70)}
+ else if(G.gk){let a,f=1;if(mouse.on){const w=s2w(mouse);a=Math.atan2(w.y-P.y,w.x-P.x);const S=vgShape(P);f=dist(P,w)/(((S.L||3))*T)}else a=vAutoAim(P,vSpec(P)).a;vDrawAim(P,a,f,'놓으면 사용 · 오른쪽 클릭/Esc 취소')}}
+// knob and cancel ring on the gadget button
+const _vBtn=btn;
+btn=function(b){const r=_vBtn.apply(this,arguments);if(b===gadBtn){const s=sticks.gad;if(s){try{const dx=s.x-s.ox,dy=s.y-s.oy,l=Math.hypot(dx,dy),k=l>64?64/l:1;
+  if(cancelled(s)){c.fillStyle='rgba(255,60,60,.25)';c.strokeStyle='rgba(255,120,120,.9)';c.lineWidth=3;c.beginPath();c.arc(s.ox,s.oy,AIMC,0,7);c.fill();c.stroke();label(c,'취소',s.ox,s.oy-AIMC-22,'#ffb0b0',17)}
+  c.fillStyle='rgba(190,255,190,.85)';c.beginPath();c.arc(s.ox+dx*k,s.oy+dy*k,18,0,7);c.fill()}catch(_){}}}return r};
+
+</script>
+<script>
+'use strict';
 // ================= ONLINE PLAY (room code) =================
 // The player who makes the room (host) runs the real match. Friends send their stick/aim input
 // and actions; the host sends back a compact state snapshot ~15 times a second plus a short list of
@@ -5751,7 +5950,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17i';
+const GR_VER='12.17j';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -5890,7 +6089,7 @@ function netHostPeers(){netLobbyPush();if(!G||!G.net)return;
 function netDoAct(b,a){if(!G||G.phase!=='play'||b.dead)return;const ty=a[1],ang=(+a[2]||0)/1000,d=a[3]==null||a[3]<0?undefined:clamp(+a[3]||0,0,20*T);
  if(ty==='f'){if(!fire(b,ang,d)&&b.ammo>=1&&canAct(b))b.buf={ang,d,until:now+.3}}
  else if(ty==='s')useSuper(b,ang,d);
- else if(ty==='g')useGadget(b);
+ else if(ty==='g'){if(a.length>2&&a[2]!=null)b.gAim={a:ang,d,t:now};useGadget(b)}
  else if(ty==='e')emote(b,clamp(a[2]|0,0,3))}
 function netHostStart(){if(!NET.host||!NET.on)return;const pl=netPlayers(),mode=save.mode,cap=NET_CAP(mode);
  if(pl.length>cap){toast(`${MODES[mode].n} 모드는 ${cap}명까지 함께할 수 있어요`);return}
@@ -5970,10 +6169,11 @@ function netHostEnd(){if(!NET.host)return;netSet({S:null,R:null});NET.mid=0;netL
 // ---- capture on the host / own actions on a friend's screen ----
 const netCap=(fn,ty)=>function(e,a,d){
  if(!G||!G.net)return fn.apply(this,arguments);
+ if(ty==='g'&&e&&e.gAim&&now-e.gAim.t<.6){a=e.gAim.a;d=e.gAim.d}
  if(NET.cl){if(NET.rp||e!==G.P)return fn.apply(this,arguments);NET.dep++;let r;try{r=fn.apply(this,arguments)}finally{NET.dep--}
   if(r&&NET.dep===0)netAct(ty,a,d);return r}
  NET.dep++;let r;try{r=fn.apply(this,arguments)}finally{NET.dep--}
- if(r&&NET.dep===0&&NET.host){const i=netIdx(e);if(i>=0)netEv(ty==='g'?[i,'g']:[i,ty,nr((a||0)*1000),d==null?-1:nr(d)])}
+ if(r&&NET.dep===0&&NET.host){const i=netIdx(e);if(i>=0)netEv(ty==='g'&&a==null?[i,'g']:[i,ty,nr((a||0)*1000),d==null?-1:nr(d)])}
  return r};
 fire=netCap(fire,'f');useSuper=netCap(useSuper,'s');useGadget=netCap(useGadget,'g');
 const _netEmote=emote;emote=function(b,i){if(G&&G.net&&NET.cl&&!NET.rep){if(b!==G.P)return;const was=b.emo;_netEmote(b,i);if(b.emo!==was)netAct('e',i);return}
@@ -6007,7 +6207,7 @@ const nfx=x=>NET.flip?MW-x:x,nfy=y=>NET.flip?MH-y:y,nfa=a=>NET.flip?a+Math.PI:a;
 function nTeam(t){const md=NET.bmode||(G&&G.mode);if(md==='sd')return t===NET.myT?0:t===0?NET.myT:t;if(NET.flip&&(t===0||t===1))return 1-t;return t}
 const SWAPTXT={'상대 영웅 전멸!':'내 영웅 전멸','내 영웅 전멸':'상대 영웅 전멸!','라운드 승리!':'라운드 패배','라운드 패배':'라운드 승리!','골!':'실점','실점':'골!'};
 function netAct(ty,a,d){const s=++NET.seq;let ang=0;if(a!=null){ang=a+(NET.flip?Math.PI:0);ang=Math.atan2(Math.sin(ang),Math.cos(ang))}
- NET.acts.push(ty==='e'?[s,'e',a|0]:ty==='g'?[s,'g']:[s,ty,nr(ang*1000),d==null?-1:nr(d)]);if(NET.acts.length>8)NET.acts.shift();NET.lastAct=s;NET.ackOK=false;netSendInput(true)}
+ NET.acts.push(ty==='e'?[s,'e',a|0]:ty==='g'&&a==null?[s,'g']:[s,ty,nr(ang*1000),d==null?-1:nr(d)]);if(NET.acts.length>8)NET.acts.shift();NET.lastAct=s;NET.ackOK=false;netSendInput(true)}
 function netMove(){let mv={x:0,y:0};const s=sticks.move;if(s){const dx=s.x-s.ox,dy=s.y-s.oy,l=Math.hypot(dx,dy);if(l>8)mv={x:dx/l*Math.min(1,l/40),y:dy/l*Math.min(1,l/40)}}
  if(keys.KeyW||keys.ArrowUp)mv.y-=1;if(keys.KeyS||keys.ArrowDown)mv.y+=1;if(keys.KeyA||keys.ArrowLeft)mv.x-=1;if(keys.KeyD||keys.ArrowRight)mv.x+=1;
  const l=Math.hypot(mv.x,mv.y);if(l>1){mv.x/=l;mv.y/=l}return mv}
@@ -6071,7 +6271,7 @@ function netEvApply(E){if(!E)return;const first=E[0];for(let k=1;k<E.length;k++)
   const b=NET.ros[ev[0]],ty=ev[1];
   try{switch(ty){
    case'f':case's':if(b&&b!==G.P){const a=nfa((ev[2]||0)/1000),d=ev[3]<0?undefined:ev[3];netForce(b,ty,()=>ty==='f'?fire(b,a,d):useSuper(b,a,d))}break;
-   case'g':if(b&&b!==G.P)netForce(b,'g',()=>useGadget(b));break;
+   case'g':if(b&&b!==G.P){if(ev.length>2)b.gAim={a:nfa((ev[2]||0)/1000),d:ev[3]<0?undefined:ev[3],t:now};netForce(b,'g',()=>useGadget(b))}break;
    case'e':if(b&&b!==G.P){NET.rep=1;try{emote(b,ev[2]|0)}finally{NET.rep=0}}break;
    case'h':netRepHurt(b,ev[2],NET.ros[ev[3]],ev[4]);break;
    case'k':netRepKill(b,NET.ros[ev[2]],ev[3]);break;
@@ -6961,7 +7161,7 @@ const OD={
  grani:{n:'바위 피부',d:'켜질 때 최대 체력 40%만큼 피해를 막는 보호막 · 주는 피해 +10%',o:1.1,start(e){h3Shield(e,e.max*.4,ODT)}},
  moss:{n:'생명의 숲',d:'0.5초마다 4칸 안의 아군과 자신을 220 치료 · 이동 +10%',s:1.1,tick(e,dt,host){if(now<(e.odA||0))return;e.odA=now+.5;fx({k:'ring',x:e.x,y:e.y,r:4*T,life:.4,col:'120,230,120'});
   if(host)for(const o of h2Allies(e,e.x,e.y,4*T))heal(o,220*e.dm,e)}},
- mist:{n:'흡수',d:'준 피해의 35%만큼 체력을 되찾는다 · 이동 +10%',s:1.1,hit(e,t,dealt){if(!t.obj&&!e.dead)e.hp=Math.min(e.max,e.hp+dealt*.35)}},
+ mist:{n:'흡수',d:'준 피해의 35%만큼 체력을 되찾는다 · 이동 +10%',s:1.1,hit(e,t,dealt){if(!t.obj&&!e.dead)heal(e,dealt*.35,null)}},
  nyx:{n:'사냥 본능',d:'이동 +20% · 주는 피해 +10% · 적을 쓰러뜨리면 슈퍼가 가득 찬다',s:1.2,o:1.1,kill(e){e.sup=1;popText(e.x,e.y-60,'슈퍼 충전!','#ffcf33')}},
  aki:{n:'학 떼',d:'공격할 때마다 종이학 2마리를 더 날린다 · 이동 +10%',s:1.1,shot(e,ps){const add=[];for(const p of ps)if(!p.lob&&p.vx!=null){add.push(odClone(p,.28),odClone(p,-.28))}G.proj.push(...add.slice(0,4))}},
  lulu:{n:'긴 줄',d:'사거리 +40% · 맞은 적이 0.6초 느려진다',shot(e,ps){for(const p of ps)if(p.max&&p.max<1e8)p.max*=1.4},hit(e,t){t.slow=Math.max(t.slow||0,now+.6)}},
@@ -7112,7 +7312,7 @@ function lvTxt(t,m){return t.replace(/피해 (\d[\d,]*)(?![\d%배,]|을 막|를 
 // loaded after aimfix.js so it wraps the final aimShape; only takes over while the player carries the ball
 // ball kick aim guide: its own straight-line drawing, separate from the hero attack guide in render.js aimShape()
 // shows where a kick of this power would roll (straight, stops at the first wall), with an arrowhead and the ball at the end
-function ballKickRange(pw){return(380+560*pw)/Math.log(1/.28)}   // same speed and friction as kickBall()/ballStep()
+function ballKickRange(pw){return(380+560*pw)*BALLK/Math.log(1/BALLF)}   // same speed and friction as kickBall()/ballStep()
 function ballAimGuide(P,a,k,sup,al){
  let d=k*P.h.range*T;if(!sup&&mouse.on&&!sticks.atk&&!sticks.sup)d=dist(P,s2w(mouse));
  const pw=sup?1:clamp((d||5*T)/(7*T),.45,.8),R=ballKickRange(pw),dx=Math.cos(a),dy=Math.sin(a),sx=P.x+dx*(P.r+10),sy=P.y+dy*(P.r+10);
@@ -9060,7 +9260,7 @@ help.innerHTML=`<div class="kp"><header><h3>키보드 키 안내</h3><button cla
 ${K('W A S D','이동 (방향키도 돼요)')}${K('마우스','조준')}
 ${K('왼쪽클릭','조준한 곳으로 공격')}${K('Space','가까운 적에게 자동 공격')}
 ${K('E','마우스 쪽으로 슈퍼 (오른쪽클릭도 돼요)')}${K('Q','자동 조준 슈퍼')}
-${K('F','가젯')}${K('T','감정표현 창 열기')}${K('1 2 3 4','감정표현 보내기')}${K('K','이 키 안내')}
+${K('F','가젯 (누르고 있으면 마우스 쪽 조준, 떼면 사용 · Esc나 오른쪽 클릭은 취소)')}${K('T','감정표현 창 열기')}${K('1 2 3 4','감정표현 보내기')}${K('K','이 키 안내')}
 </div><p class="kn">오버드라이브가 꽉 차 있으면 슈퍼를 쓸 때 함께 켜져요. 공 모드에서 공을 잡으면 Space는 패스·슛(골대 쪽), E와 Q는 강슛이에요.</p>
 <h4>로비</h4><div class="kg">${KB_LOBBY.map(r=>K(r[2],r[3])).join('')}</div>
 <h4>창과 메뉴</h4><div class="kg">
@@ -10786,7 +10986,7 @@ drawHB0=function(b,me,ally,z,bw,by){const t=performance.now()/1000,f=clamp(b.hp/
  const gr=c.createLinearGradient(0,by,0,by+8);gr.addColorStop(0,col[1]);gr.addColorStop(1,col[0]);c.fillStyle=gr;rrp(c,b.x-bw/2,by,Math.max(4,bw*f),8,3.5);c.fill();
  if(b.max>=2000&&b.max<=30000){c.fillStyle='rgba(16,11,34,.35)';const n=Math.floor(b.max/1000);for(let i=1;i<=n;i++){const x=b.x-bw/2+bw*i*1000/b.max;if(x>b.x+bw/2-2)break;c.fillRect(x-.5,by+1,1,6)}}
  c.font=`13px ${F}`;c.textAlign='center';c.textBaseline='alphabetic';c.lineWidth=3.5;c.strokeStyle='#1d1530';c.lineJoin='round';c.fillStyle='#fff';
- c.strokeText(Math.ceil(b.hp),b.x,by-4);c.fillText(Math.ceil(b.hp),b.x,by-4);
+ {const hv=b.hp>0?Math.max(10,Math.round(b.hp/10)*10):0;c.strokeText(hv,b.x,by-4);c.fillText(hv,b.x,by-4)}
  if(me){for(let i=0;i<3;i++){const a=clamp(b.ammo-i,0,1);c.fillStyle='rgba(16,11,34,.92)';rrp(c,b.x-bw/2+i*20-1,by+12,19,7,3);c.fill();c.fillStyle=a>=1?'#ffa23a':'#9c6230';if(a>0){rrp(c,b.x-bw/2+i*20,by+13,17*a,5,2);c.fill()}}}
  else{c.fillStyle=ally?'#bcd8ff':'#ffc2c2';c.font=`12px ${F}`;const ny=hbNameY(b,by,c.measureText(b.name).width);if(ny.fade)c.globalAlpha*=.4;c.strokeText(b.name,b.x,ny.y);c.fillText(b.name,b.x,ny.y);if(ny.fade)c.globalAlpha/=.4}
  return by};
@@ -10794,6 +10994,362 @@ drawHB0=function(b,me,ally,z,bw,by){const t=performance.now()/1000,f=clamp(b.hp/
 // ---- 5. balance: hp and damage nudged for heroes far from even in 3,200 bot-vs-bot games (Dec 17) ----
 const POLBAL={"grani":1.096,"dochi":1.094,"beoksu":1.085,"baneul":1.08,"nyx":1.071,"chadol":1.071,"noeul":1.069,"kuma":1.068,"lumi":1.065,"pip":1.064,"sena":1.059,"hari":1.059,"cheolung":1.057,"moss":1.056,"seonyul":1.05,"bangul":1.047,"pyeonji":0.949,"hanbyeol":0.949,"tal":0.949,"mallang":0.947,"chalkak":0.944,"harang":0.94,"jaeju":0.931,"taeyeop":0.929,"solip":0.928,"gwanyeok":0.922,"onggi":0.915,"nachim":0.905,"igeul":0.904,"paenggeul":0.9,"jajang":0.9,"pallang":0.9,"pangpang":0.9};
 for(const k in POLBAL){const h=HEROES[k];if(!h)continue;const f=POLBAL[k];h.hp=Math.round(h.hp*f);h.dmg=Math.round(h.dmg*f)}
+
+</script>
+<script>
+'use strict';
+// ================= 12.17j: wider gadgets and traits, health in tens, bots for the new gadgets =================
+// Loaded last. Gadget engine and aiming are in vgad.js; this file holds the tables and the rules that use them.
+(function(){
+// ---------- 1. new gadgets ----------
+// d = how it reaches (see vgad.js), E = what it does to enemies, S = to the user, A = to allies, z = ground it leaves
+const NEWG={
+ jett:{g:['바람 표창',{d:'fan',n:3,L:5,E:{dmg:380}}]},
+ hari:{g:['축하 폭죽',{d:'mark',L:7,r:1.8,delay:.8,E:{dmg:700,burn:1}}],a:['조명 축포',{d:'mark',L:7,r:2.2,delay:.6,E:{dmg:300,rev:4}}]},
+ toki:{g:['태엽 덫',{d:'trap',L:3,r:1.2,E:{dmg:500,root:1.2}}],a:['부품 던져주기',{d:'ally',L:5,A:{ammo:2,hst:2}}]},
+ kongal:{g:['구슬 소매치기',{d:'bolt',L:6,E:{dmg:400,dry:1}}],a:['끈 고쳐 매기',{d:'self',S:{spd:3,cln:1}}]},
+ kungkung:{g:['깨진 포탄',{d:'throw',L:5,r:1.4,E:{dmg:600,vuln:3}}],a:['투구 던지기',{d:'bolt',L:6,E:{dmg:600,knock:120}}]},
+ lulu:{g:['되감기 줄',{d:'rewind',dur:2.5,S:{heal:900}}]},
+ lumi:{g:['굴절 광선',{d:'line',L:7,w:.7,E:{dmg:500,daze:1}}],a:['빛의 맥동',{d:'pulse',delay:.7,r:2.6,E:{daze:1,rev:3}}]},
+ mist:{g:['안개 넘기',{d:'blink',L:4,r:1.6,E:{slow:1.5}}]},
+ aki:{g:['종이 표창',{d:'fan',n:3,L:5,E:{dmg:300,rev:3}}],a:['종이 갑옷 접기',{d:'ally',L:5,A:{sh:1200,shd:3}}]},
+ sena:{g:['칼날 집중',{d:'self',S:{imm:.8,dmgup:3}}],a:['회오리 베기',{d:'dash',L:3,E:{dmg:600}}]},
+ grani:{g:['바위 떨구기',{d:'mark',L:6,r:1.5,delay:1,E:{dmg:600,stun:.8}}]},
+ kuma:{g:['꿀 항아리',{d:'throw',L:4,r:1.5,E:{dmg:400,slow:1.5},z:{style:'dough',slow:1,dur:3}}],a:['앞발 후리기',{d:'cone',r:2.5,half:.7,E:{dmg:600,knock:110}}]},
+ chadol:{g:['발파 점프',{d:'leap',L:4,r:1.6,E:{dmg:600,slow:1.5}}],a:['돌 부스러기',{d:'fan',n:3,L:4,E:{dmg:350,knock:60}}]},
+ hangyeol:{g:['물안개 분사',{d:'cone',r:3,half:.6,E:{slow:2,weak:3}}],a:['구급 던지기',{d:'ally',L:5,A:{heal:1400}}]},
+ igeul:{g:['용암 웅덩이',{d:'zone',L:4,r:1.5,z:{style:'lava',dmg:180,dur:3}}]},
+ baneul:{a:['실 꿰기',{d:'tether',L:5,dur:3,E:{dmg:150,slow:.6}}]},
+ harang:{g:['기합 장풍',{d:'cone',r:3,half:.5,E:{dmg:500,daze:1.2}}],a:['굳건한 자세',{d:'self',S:{imm:1,sup:.15}}]},
+ taeyeop:{a:['태엽 가속',{d:'self',S:{hst:3,dr:[.3,3]}}]},
+ guru:{g:['부적 낙뢰',{d:'mark',L:6,r:1.4,delay:.8,E:{dmg:500,sil:2}}],a:['먹구름',{d:'zone',L:5,r:1.8,z:{style:'ink',dmg:120,slow:1,dur:3}}]},
+ momo:{g:['눈덩이 굴리기',{d:'wave',L:5,E:{dmg:400,slow:1.5}}],a:['얼음 덫',{d:'trap',L:3,r:1.2,E:{root:1.5,slow:2}}]},
+ beoksu:{g:['땅 울림',{d:'pulse',delay:1,r:2.5,E:{dmg:700,knock:100}}],a:['장승 덫',{d:'trap',L:3,r:1.2,E:{stun:1,rev:4}}]},
+ piri:{g:['흥겨운 가락',{d:'team',r:3.5,A:{heal:700,spd:2}}],a:['날카로운 가락',{d:'wave',L:6,E:{daze:1.5}}]},
+ kkeullim:{g:['극 바꾸기',{d:'swap',L:6,E:{slow:1.5}}],a:['자석 갈고리',{d:'hook',L:6,E:{dmg:300,daze:1}}]},
+ bangul:{g:['방울 쏘기',{d:'bolt',L:6,E:{stun:.8}}]},
+ narae:{g:['깃털 착지',{d:'leap',L:4,r:1.8,E:{knock:130}}]},
+ tal:{g:['탈춤 돌기',{d:'orbit',dur:3,r:1.6,E:{dmg:160}}],a:['부채 일갈',{d:'cone',r:3,half:.6,E:{knock:120,sil:1.5}}]},
+ saebyeok:{g:['등대 불빛',{d:'line',L:8,w:1.2,E:{rev:4,daze:.8}}]},
+ uram:{g:['바윗돌 던지기',{d:'throw',L:4,r:1.3,E:{dmg:600,stun:.7}}],a:['산길 걸음',{d:'self',S:{spd:3,dr:[.25,3]}}]},
+ paenggeul:{g:['팽이 회오리',{d:'throw',L:5,r:1.6,E:{dmg:400},z:{style:'wind',pull:1,dur:2}}],a:['어질 회전',{d:'dash',L:3,E:{daze:1.2}}]},
+ pallang:{g:['꽃잎 부채',{d:'fan',n:5,L:5,E:{dmg:220,slow:1}}],a:['빨아들이는 바람',{d:'zone',L:5,r:2,z:{style:'wind',pull:1,dur:2.5}}]},
+ maru:{a:['닻줄 끌기',{d:'hook',L:6,E:{dmg:400,stun:.6}}]},
+ bakwi:{a:['불꽃 질주',{d:'dash',L:4,E:{dmg:500},end:{r:1.5,m:.6,eff:{knock:90}}}]},
+ dandan:{g:['못 박기',{d:'bolt',L:6,E:{dmg:500,root:1.2}}],a:['작업 반장',{d:'team',r:3.5,A:{ammo:1,dmgup:3}}]},
+ flare:{a:['불길 끌어오기',{d:'cone',r:3,half:.6,E:{dmg:400,pull:90}}]},
+ kkebi:{a:['방망이 내려찍기',{d:'leap',L:4,r:1.6,E:{dmg:600,stun:.8}}]},
+ pyeonji:{g:['반송 도장',{d:'mark',L:6,r:1.5,delay:.9,E:{root:1.5}}],a:['속달 소포',{d:'ally',L:6,A:{spd:3,sup:.2}}]},
+ kkumul:{g:['먹물 웅덩이',{d:'zone',L:4,r:1.6,z:{style:'ink',daze:1,dur:3}}],a:['빨판 흡수',{d:'tether',L:4,dur:3,E:{dmg:200,drain:1}}]},
+ basil:{g:['솔방울 덤불',{d:'zone',L:4,r:1.6,z:{style:'pine',slow:1,dur:2.5,endEff:{root:1}}}],a:['찻잎 던지기',{d:'throw',L:4,r:1.6,E:{slow:1.5},A:{heal:900}}]},
+ moss:{a:['이끼 붕대',{d:'ally',L:5,A:{heal:1100,cln:1}}]},
+ gomdol:{g:['벌떼 맴돌기',{d:'orbit',dur:3,r:1.5,E:{dmg:140,slow:.6}}],a:['꿀벌침',{d:'fan',n:3,L:5,E:{dmg:280,vuln:2}}]},
+ sumbi:{g:['숨 고르기',{d:'rewind',dur:2,S:{sh:1200,shd:3}}]},
+ deundeun:{g:['등딱지 숨기',{d:'self',S:{dr:[.5,3],cln:1}}]},
+ mallang:{g:['찹쌀 덫',{d:'trap',L:3,r:1.2,E:{dmg:400,slow:2}}]},
+ dallae:{g:['절구 쿵',{d:'pulse',delay:.8,r:2.2,E:{dmg:500,daze:1.2}}],a:['달빛 깡충',{d:'leap',L:4,r:1.4,S:{heal:800}}]},
+ poseul:{g:['감자 떨구기',{d:'mark',L:6,r:1.5,delay:.8,E:{dmg:600,knock:100}}],a:['감자 굴리기',{d:'wave',L:5,E:{dmg:350,knock:70}}]},
+ jajang:{g:['자장가',{d:'zone',L:4,r:1.6,z:{style:'field',daze:1,dur:2,endEff:{stun:1}}}],a:['베개 던지기',{d:'mark',L:6,r:1.4,delay:.8,E:{stun:1}}]},
+ bodeum:{g:['압박 붕대',{d:'ally',L:5,A:{heal:900,dr:[.3,3]}}],a:['해열 바람',{d:'team',r:3.5,A:{cln:1.5,spd:2}}]},
+ salgeum:{g:['어둠 바꿔치기',{d:'swap',L:6,E:{daze:1}}],a:['생선 던져주기',{d:'ally',L:6,A:{heal:800,spd:2}}]},
+ bombi:{g:['꽃밭',{d:'zone',L:4,r:1.8,z:{style:'field',heal:200,dur:3}}]},
+ solip:{g:['솔향 바람',{d:'team',r:3.5,A:{heal:600,cln:1}}],a:['쓴 약초',{d:'throw',L:4,r:1.5,E:{weak:3,slow:1}}]},
+ haechi:{g:['샘물 뿌리기',{d:'ally',L:5,A:{heal:800,sh:600,shd:3}}],a:['불꽃 내뿜기',{d:'cone',r:2.8,half:.55,E:{dmg:500,burn:1}}]},
+ hanbyeol:{a:['별똥별',{d:'mark',L:7,r:1.3,delay:1,E:{dmg:900}}]},
+ peolleok:{g:['진군 나팔',{d:'team',r:4,A:{spd:3,sup:.1}}],a:['사기 진작',{d:'team',r:4,A:{dmgup:3}}]},
+ jangsa:{g:['샅바 던지기',{d:'bolt',L:2.5,E:{dmg:500,knock:150,stun:.6}}]},
+ boram:{g:['통나무 굴리기',{d:'line',L:6,w:1,E:{dmg:500,knock:110}}],a:['도끼 휘두르기',{d:'cone',r:2.5,half:.8,E:{dmg:600,vuln:2}}]},
+ seori:{g:['찬바람',{d:'cone',r:3,half:.6,E:{dmg:300,slow:2.5}}],a:['살얼음 덫',{d:'trap',L:3,r:1.2,E:{stun:1,slow:2}}]},
+ onggi:{g:['항아리 굴리기',{d:'wave',L:5,E:{dmg:400,stun:.6}}],a:['물동이 끼얹기',{d:'throw',L:4,r:1.6,E:{slow:1.5},A:{cln:1}}]},
+ jjirit:{a:['방전 고리',{d:'ring',r:2.5,E:{dmg:400,sil:1.5}}]},
+ kkachi:{g:['깃털 도약',{d:'blink',L:3,S:{hst:3}}],a:['반짝이 훔치기',{d:'bolt',L:6,E:{sap:.15}}]},
+ nyx:{a:['그림자 덮치기',{d:'blink',L:3.5,r:1.4,E:{dmg:600}}]},
+ yosul:{g:['자리 바꾸기 마술',{d:'swap',L:6,S:{inv:2}}],a:['카드 날리기',{d:'fan',n:4,L:5,E:{dmg:250,daze:.8}}]},
+ yeoubi:{g:['여우불 맴돌기',{d:'orbit',dur:3,r:1.6,E:{dmg:120,burn:1}}],a:['홀림 구슬',{d:'bolt',L:6,E:{daze:1.5,vuln:2}}]},
+ bueong:{g:['부엉이 눈',{d:'mark',L:7,r:2,delay:.8,E:{rev:5,slow:1}}],a:['밤 날개',{d:'self',S:{inv:2.5,spd:2.5}}]},
+ jaeju:{g:['외바퀴 돌진',{d:'dash',L:4,E:{knock:110},S:{spd:2}}],a:['저글링 공',{d:'bolt',L:6,E:{dmg:400,sil:1.5}}]},
+ jebi:{g:['제비 도약',{d:'blink',L:4,S:{spd:2}}],a:['쪽지 매달기',{d:'bolt',L:7,E:{rev:4,slow:1}}]},
+ nalssaen:{g:['창 줍기 달리기',{d:'dash',L:4,S:{ammo:1}}],a:['멀리 던지기',{d:'line',L:8,w:.6,E:{dmg:600}}]},
+ pangpang:{a:['폭죽 뜀박질',{d:'dash',L:3.5,E:{burn:1}}]},
+ morak:{a:['그을음 낙하',{d:'leap',L:4,r:1.6,E:{daze:1.2}}]},
+ garam:{a:['소용돌이 물살',{d:'ring',r:2.4,E:{knock:120,slow:1.5}}]},
+ nachim:{g:['탐조등',{d:'line',L:9,w:1,E:{rev:4},S:{dmgup:3}}],a:['나침 바늘',{d:'tether',L:6,dur:3,E:{slow:.6,rev:1}}]},
+ gwanyeok:{a:['뒷걸음 장전',{d:'blink',L:2.5,S:{ammo:1}}]},
+ chalkak:{g:['넓은 플래시',{d:'cone',r:3.5,half:.9,E:{daze:1,rev:3}}],a:['연속 촬영',{d:'self',S:{hst:3,ammo:1}}]},
+ churi:{g:['증거 표시',{d:'bolt',L:7,E:{vuln:3,rev:4}}]},
+ galpi:{a:['책갈피 끼우기',{d:'pulse',delay:1,r:2.6,E:{rev:4},S:{sup:.2}}]},
+ meari:{g:['쉿 부채꼴',{d:'cone',r:3.2,half:.6,E:{sil:2}}]},
+ seonyul:{a:['불협화음',{d:'ring',r:2.6,E:{daze:1.2,weak:2}}]},
+};
+// ---------- 2. new traits: second traits (alt passives) and some star powers ----------
+// tr = when, ef = what, v = how much
+const NEWP={
+ jett:['빈손 질주',{tr:'lastAmmo',ef:'spd',v:2}], flare:['불티 갑옷',{tr:'hurt',cd:5,ef:'aburn'}], mist:['고요한 안개',{tr:'still',ef:'chg',v:.3}],
+ aki:['멀리 접은 눈',{tr:'far',ef:'rev',v:3}], guru:['번개 부르기',{tr:'every',n:8,ef:'zap',v:400}], hari:['앙코르 박수',{tr:'kill',ef:'sup',v:.4}],
+ momo:['눈사람 굴리기',{tr:'ccT',ef:'extra',v:.2}], lumi:['네 번째 빛',{tr:'hitN',n:4,ef:'daze',v:1}], basil:['풀숲 휴식',{tr:'bush',ef:'red',v:.2}],
+ kuma:['두툼한 털',{tr:'hurt',cd:6,ef:'sh',v:[.12,3]}], sena:['칼바람 기세',{tr:'gadget',ef:'dmgup',v:2.5}], dodam:['종소리 행진',{tr:'super',ef:'tspd',v:2}],
+ haram:['모래시계 뒤집기',{tr:'super',ef:'gcd',v:3}], maru:['갑판 버티기',{tr:'close',ef:'red',v:.15}], haesol:['한낮의 빛',{tr:'full',ef:'dmg',v:.12}],
+ daon:['함께 장단',{tr:'ally',ef:'hst',v:.2}], aro:['튀는 시약',{tr:'hitN',n:3,ef:'splash',v:.3}], noeul:['노을빛 바람',{tr:'far',ef:'sup',v:.08}],
+ dochi:['가시 돋기',{tr:'hurt',cd:3,ef:'thorn',v:300}], cheolung:['담금질',{tr:'super',ef:'sh',v:[.15,3]}], raon:['결정타',{tr:'hitN',n:5,ef:'stun',v:.4}],
+ gaon:['잔치 국수',{tr:'kill',ef:'theal',v:.25}], geurim:['덧칠',{tr:'weakT',ef:'vuln',v:2}], yeoul:['물결 타기',{tr:'moving',ef:'chg',v:.15}],
+ bandi:['반딧불 온기',{tr:'every',n:6,ef:'theal',v:.06}], danbi:['함께 쓰는 우산',{tr:'ally',ef:'red',v:.12}], bangul:['끈적 방울',{tr:'hitN',n:3,ef:'slow',v:.8}],
+ morak:['굴뚝 연기',{tr:'gadget',ef:'inv',v:1.2}], bora:['높은 시야',{tr:'far',ef:'extra',v:.15}], hanbyeol:['별빛 걸음',{tr:'supready',ef:'spd',v:.12}],
+ gomdol:['꿀 범벅 털',{tr:'hurt',cd:5,ef:'aslow',v:1.2}], meari:['메아리 행진',{tr:'gadget',ef:'tspd',v:2.5}], yosul:['깜짝 등장',{tr:'spawn',ef:'inv',v:3}],
+ bakwi:['승리 바퀴',{tr:'kill',ef:'imm',v:1}], churi:['단서 추적',{tr:'hitN',n:2,ef:'rev',v:4}], nuri:['반동 추진',{tr:'super',ef:'spd',v:2.5}],
+ dandan:['버팀목',{tr:'still',ef:'red',v:.2}], pyeonji:['정기 배달',{tr:'every',n:10,ef:'ammo',v:1}], haneul:['공중 묘기',{tr:'super',ef:'imm',v:.8}],
+ garam:['구명 튜브',{tr:'low',ef:'sh',v:[.3,4]}], baneul:['실 엉킴',{tr:'hitN',n:4,ef:'root',v:.5}], yuri:['금 간 유리',{tr:'weakT',ef:'extra',v:.2}],
+ chadol:['작업 조끼',{tr:'hurt',cd:8,ef:'dr',v:[.4,2]}], narae:['깃털 손질',{tr:'gadget',ef:'hst',v:3}], bombi:['봄날 수다',{tr:'ally',ef:'chg',v:.15}],
+ tal:['신명 발놀림',{tr:'close',ef:'spd',v:.12}], saebyeok:['먼 바다 안개',{tr:'far',ef:'slow',v:1}], kkebi:['도깨비 감투',{tr:'super',ef:'inv',v:1.5}],
+ sumbi:['물풀 숨기',{tr:'bush',ef:'chg',v:.25}], jangsa:['밀어치기',{tr:'hitN',n:3,ef:'knock',v:60}], beoksu:['붙박이 장승',{tr:'still',ef:'dmg',v:.15}],
+ hangyeol:['끝까지 구조',{tr:'allyDie',ef:'heal',v:.3}], deundeun:['등딱지 반사',{tr:'hurt',cd:10,ef:'imm',v:1}], uram:['가뿐한 몸',{tr:'full',ef:'spd',v:.1}],
+ harang:['정권 지르기',{tr:'near',ef:'daze',v:.8}], mallang:['말랑 회복',{tr:'every',n:5,ef:'heal',v:.05}], jaeju:['박수 갈채',{tr:'hitN',n:6,ef:'sup',v:.15}],
+ boram:['나무꾼 힘',{tr:'near',ef:'extra',v:.15}], jjirit:['누전',{tr:'hitN',n:4,ef:'sil',v:1}], yeoubi:['둔갑 퇴장',{tr:'kill',ef:'inv',v:2}],
+ dallae:['토끼 걸음',{tr:'moving',ef:'hst',v:.15}], kkumul:['먹물 뿜기',{tr:'hurt',cd:6,ef:'daze',v:1.5}], jebi:['둥지 정리',{tr:'lastAmmo',ef:'hst',v:2}],
+ salgeum:['사냥 본능',{tr:'weakT',ef:'spd',v:1}], chalkak:['망원 렌즈',{tr:'far',ef:'daze',v:.8}], seonyul:['치유의 화음',{tr:'super',ef:'theal',v:.15}],
+ kongal:['구슬 빼앗기',{tr:'hitN',n:3,ef:'dry',v:1}], seori:['얼음 금',{tr:'ccT',ef:'vuln',v:2}], paenggeul:['회전 가속',{tr:'moving',ef:'dmg',v:.08}],
+ nachim:['혼자 걷는 길',{tr:'alone',ef:'spd',v:.12}], nalssaen:['승리 세리머니',{tr:'kill',ef:'gcd',v:5}], bueong:['밤의 사냥꾼',{tr:'alone',ef:'dmg',v:.12}],
+ gwanyeok:['침착한 조준',{tr:'full',ef:'chg',v:.2}], kkachi:['반짝이 수집',{tr:'hitN',n:4,ef:'sap',v:.1}], pangpang:['연쇄 폭죽',{tr:'kill',ef:'aburn'}],
+ onggi:['두꺼운 옹기',{tr:'low',ef:'dr',v:[.5,3]}], poseul:['포슬포슬 껍질',{tr:'every',n:12,ef:'sh',v:[.12,4]}], igeul:['뜨거운 피부',{tr:'hurt',cd:4,ef:'burn'}],
+ kungkung:['포대 고정',{tr:'still',ef:'hst',v:.25}], piri:['쉼표',{tr:'gadget',ef:'theal',v:.1}], taeyeop:['태엽 감기',{tr:'every',n:15,ef:'gcd',v:5}],
+ kkeullim:['잔류 자기',{tr:'hitN',n:3,ef:'pull',v:50}], jajang:['졸음 쏟아짐',{tr:'weakT',ef:'daze',v:1}], pallang:['바람 갑옷',{tr:'moving',ef:'red',v:.08}],
+ bodeum:['해열 순회',{tr:'every',n:7,ef:'tcln',v:1}], galpi:['밑줄 긋기',{tr:'gadget',ef:'sup',v:.2}], solip:['맑은 정신',{tr:'full',ef:'hst',v:.2}],
+ peolleok:['복수의 깃발',{tr:'allyDie',ef:'tspd',v:3}], haechi:['수호의 기운',{tr:'ally',ef:'dmg',v:.1}],
+};
+const NEWSP={
+ hangyeol:['구조 신호',{tr:'super',ef:'tcln',v:1}], harang:['기합 충전',{tr:'super',ef:'dmgup',v:3}], boram:['장작 더미',{tr:'super',ef:'ammo',v:3}],
+ chalkak:['단체 사진',{tr:'super',ef:'arev',v:4}], kongal:['구슬 한 움큼',{tr:'super',ef:'hst',v:4}], nachim:['길 잃기',{tr:'super',ef:'aslow',v:2}],
+ gwanyeok:['정중앙 표시',{tr:'hitN',n:4,ef:'vuln',v:3}], piri:['홀린 귀',{tr:'super',ef:'asil',v:1.5}], kkeullim:['자력 갑옷',{tr:'super',ef:'dr',v:[.3,3]}],
+ paenggeul:['팽이 바람',{tr:'every',n:6,ef:'aslow',v:1}], jebi:['귀소 본능',{tr:'kill',ef:'spd',v:2}], haechi:['수호 결계',{tr:'super',ef:'tsh',v:[.1,3]}],
+ yeoubi:['꼬리 자르기',{tr:'hurt',cd:8,ef:'inv',v:1.2}], poseul:['감자 간식',{tr:'gadget',ef:'heal',v:.2}],
+};
+
+// ---------- 3. words ----------
+const pc=v=>Math.round(v*100)+'%',sn=v=>(Math.round(v*10)/10)+'초',r10=v=>Math.round(v/10)*10;
+function eTxt(E){if(!E)return[];const o=[];
+ if(E.dmg)o.push(`피해 ${r10(E.dmg)}`);if(E.drain)o.push('준 피해만큼 회복');if(E.burn)o.push('불붙임');if(E.stun)o.push(`${sn(E.stun)} 기절`);if(E.root)o.push(`${sn(E.root)} 묶음`);
+ if(E.daze)o.push(`${sn(E.daze)} 어지럽힘`);if(E.sil)o.push(`${sn(E.sil)} 침묵`);if(E.slow)o.push(`${sn(E.slow)} 느리게`);if(E.knock)o.push('밀쳐냄');if(E.pull)o.push('끌어당김');
+ if(E.vuln)o.push(`${sn(E.vuln)} 받는 피해 +10%`);if(E.weak)o.push(`${sn(E.weak)} 주는 피해 -30%`);if(E.rev)o.push(`${sn(E.rev)} 위치 드러냄`);
+ if(E.sap)o.push(`슈퍼 ${pc(E.sap)} 빼앗음`);if(E.dry)o.push(`탄약 ${E.dry}칸 빼앗음`);return o}
+function sTxt(S){if(!S)return[];const o=[];
+ if(S.heal)o.push(`체력 ${r10(S.heal)} 회복`);if(S.sh)o.push(`${sn(S.shd||3)} 보호막 ${r10(S.sh)}`);if(S.imm)o.push(`${sn(S.imm)} 무적`);if(S.dr)o.push(`${sn(S.dr[1])} 받는 피해 -${pc(S.dr[0])}`);
+ if(S.cln)o.push('나쁜 효과 풀기');if(S.spd)o.push(`${sn(S.spd)} 빨라짐`);if(S.inv)o.push(`${sn(S.inv)} 투명`);if(S.dmgup)o.push(`${sn(S.dmgup)} 주는 피해 +25%`);
+ if(S.hst)o.push(`${sn(S.hst)} 재장전 빨라짐`);if(S.ammo)o.push(`탄약 ${S.ammo}칸`);if(S.sup)o.push(`슈퍼 ${pc(S.sup)}`);return o}
+const J=a=>a.join(', ');
+function gTxt(s){const E=J(eTxt(s.E)),S=J(sTxt(s.S)),A=J(sTxt(s.A)),L=s.L,r=s.r;let t='';
+ switch(s.d){
+  case'self':t=`자신: ${S}.`;break;
+  case'team':t=`주변 ${r}칸 아군과 자신: ${A}.`;break;
+  case'ring':t=`주변 ${r}칸 적: ${E}.`;break;
+  case'pulse':t=`${sn(s.delay||1)} 뒤 주변 ${r}칸이 터진다. 맞은 적: ${E}.`;break;
+  case'throw':t=`조준한 곳(최대 ${L}칸)에 던진다. ${r}칸 안의 적: ${E||'-'}.`;break;
+  case'mark':t=`조준한 곳(최대 ${L}칸)에 ${sn(s.delay||.8)} 뒤 떨어진다. ${r}칸 안의 적: ${E}.`;break;
+  case'line':t=`앞으로 ${L}칸 꿰뚫는 줄기. 맞은 적 모두: ${E}.`;break;
+  case'bolt':t=`앞으로 ${L}칸 쏜다. 처음 맞은 적: ${E}.`;break;
+  case'hook':t=`갈고리를 ${L}칸 던져 처음 맞은 적을 끌어오고 ${E}.`;break;
+  case'swap':t=`${L}칸 쏘아 처음 맞은 적과 자리를 바꾼다${E?`. 그 적: ${E}`:''}.`;break;
+  case'tether':t=`${L}칸 끈으로 처음 맞은 적과 ${sn(s.dur||3)} 이어진다(너무 멀어지면 끊김). 0.5초마다: ${E}.`;break;
+  case'fan':t=`부채꼴로 ${s.n}발을 ${L}칸 쏜다. 한 발마다: ${E}.`;break;
+  case'cone':t=`앞쪽 ${r}칸 부채꼴 안의 적: ${E}.`;break;
+  case'wave':t=`앞으로 ${L}칸 밀려가는 물결. 맞은 적: ${E}.`;break;
+  case'dash':t=`조준한 쪽으로 ${L}칸 돌진${E?`. 부딪힌 적: ${E}`:''}${s.end?'. 멈출 때 주변을 밀쳐낸다':''}.`;break;
+  case'blink':t=`조준한 쪽으로 최대 ${L}칸 순간 이동${E?`. 도착한 곳 ${r}칸 안의 적: ${E}`:''}.`;break;
+  case'leap':t=`조준한 곳(최대 ${L}칸)으로 뛰어오른다${E?`. 착지 때 ${r}칸 안의 적: ${E}`:''}.`;break;
+  case'zone':{const z=s.z,o=[];if(z.dmg)o.push(`0.5초마다 피해 ${r10(z.dmg)}`);if(z.slow)o.push('느리게');if(z.daze)o.push('어지럽힘');if(z.pull)o.push('가운데로 빨아들임');if(z.heal)o.push(`아군 0.5초마다 체력 ${r10(z.heal)} 회복`);
+   if(z.endEff)o.push(`끝날 때 남은 적 ${J(eTxt(z.endEff))}`);t=`조준한 곳(최대 ${L}칸)에 ${sn(z.dur||3)} 동안 ${r}칸 장판: ${J(o)}.`;break}
+  case'trap':t=`조준한 곳(최대 ${L}칸)에 덫을 놓는다(12초). 밟은 적과 주변: ${E}.`;break;
+  case'orbit':t=`${sn(s.dur||3)} 동안 몸 주위를 돌며 ${s.r}칸 안의 적에게 0.5초마다: ${E}.`;break;
+  case'ally':t=`조준한 쪽 아군(없으면 자신): ${A}.`;break;
+  case'rewind':t=`${sn(s.dur||2.5)} 뒤 지금 자리로 돌아온다${S?`. 돌아올 때: ${S}`:''}.`;break}
+ if(s.d==='throw'&&s.A)t+=` 그 안의 아군: ${A}.`;if(s.z&&s.d==='throw'){const z=s.z;t+=` ${sn(z.dur||3)} 동안 ${z.slow?'느려지는':z.pull?'빨아들이는':'남는'} 자리가 생긴다.`}
+ if(S&&!['self','dash','blink','leap','rewind'].includes(s.d))t+=` 자신: ${S}.`;
+ if(s.d==='leap'&&S)t+=` 착지 때 자신: ${S}.`;if((s.d==='dash'||s.d==='blink')&&S)t+=` 자신: ${S}.`;return t}
+const TRT={hitN:p=>`공격이 ${p.n}번 맞을 때마다`,hurt:p=>`피해를 받으면(${p.cd}초에 한 번)`,kill:()=>'적을 쓰러뜨리면',allyDie:()=>'아군이 쓰러지면',super:()=>'슈퍼를 쓰면',
+ gadget:()=>'가젯을 쓰면',lastAmmo:()=>'마지막 탄약을 쏘면',every:p=>`${p.n}초마다`,low:()=>'체력이 40% 아래로 떨어지면(목숨마다 한 번)',spawn:()=>'등장할 때마다',
+ still:()=>'1초 넘게 멈춰 있는 동안',moving:()=>'움직이는 동안',far:()=>'5칸보다 먼 적을 맞히면',near:()=>'3칸 안의 적을 맞히면',close:()=>'3칸 안에 적이 있는 동안',
+ full:()=>'체력이 가득한 동안',ally:()=>'3칸 안에 아군이 있는 동안',alone:()=>'5칸 안에 아군이 없는 동안',bush:()=>'덤불 안에 있는 동안',weakT:()=>'체력이 절반 아래인 적을 맞히면',
+ ccT:()=>'느려지거나 묶이거나 기절한 적을 맞히면',supready:()=>'슈퍼가 찬 동안'};
+const STATE={still:1,moving:1,close:1,full:1,ally:1,alone:1,bush:1,supready:1};
+function eft(p){const v=p.v;switch(p.ef){
+ case'red':return`받는 피해 -${pc(v)}`;case'dmg':return`주는 피해 +${pc(v)}`;case'chg':return`슈퍼가 ${pc(v)} 더 빨리 찬다`;case'hst':return STATE[p.tr]?`재장전 ${pc(v)} 빨라짐`:`${sn(v)} 재장전 빨라짐`;
+ case'spd':return STATE[p.tr]?`이동 속도 +${pc(v)}`:`${sn(v)} 빨라짐`;case'extra':return`그 공격 피해 +${pc(v)}`;case'sup':return`슈퍼 ${pc(v)} 충전`;case'rev':return`그 적 ${sn(v)} 위치 드러냄`;
+ case'daze':return p.tr==='hurt'?`때린 적 ${sn(v)} 어지럽힘`:`그 적 ${sn(v)} 어지럽힘`;case'slow':return`그 적 ${sn(v)} 느리게`;case'stun':return`그 적 ${sn(v)} 기절`;case'root':return`그 적 ${sn(v)} 묶음`;
+ case'vuln':return`그 적 ${sn(v)} 받는 피해 +10%`;case'sil':return`그 적 ${sn(v)} 침묵`;case'knock':return'그 적을 밀쳐냄';case'pull':return'그 적을 끌어당김';case'dry':return'그 적 탄약 1칸 빼앗음';
+ case'sap':return`그 적 슈퍼 ${pc(v)} 빼앗음`;case'splash':return`그 적 주변에도 피해 ${pc(v)}`;case'zap':return`가장 가까운 적(5칸 안)에게 번개 피해 ${r10(v)}`;
+ case'thorn':return`때린 적에게 피해 ${r10(v)}`;case'burn':return'때린 적에게 불붙임';case'aburn':return p.tr==='kill'?'쓰러진 자리 주변 적에게 불붙임':'때린 적과 주변 적에게 불붙임';
+ case'aslow':return`주변 3칸 적 ${sn(v)} 느리게`;case'asil':return`주변 3.5칸 적 ${sn(v)} 침묵`;case'arev':return`7칸 안 적 모두 ${sn(v)} 위치 드러냄`;
+ case'tspd':return`주변 아군과 자신 ${sn(v)} 빨라짐`;case'theal':return`주변 아군과 자신 체력 ${pc(v)} 회복`;case'tcln':return'주변 아군과 자신의 나쁜 효과 풀기';case'tsh':return`주변 아군과 자신에게 ${sn(v[1])} 보호막(체력의 ${pc(v[0])})`;
+ case'heal':return`체력 ${pc(v)} 회복`;case'sh':return`${sn(v[1])} 보호막(체력의 ${pc(v[0])})`;case'dr':return`${sn(v[1])} 받는 피해 -${pc(v[0])}`;case'imm':return`${sn(v)} 무적`;case'inv':return`${sn(v)} 투명`;
+ case'dmgup':return`${sn(v)} 주는 피해 +25%`;case'gcd':return`가젯 대기 시간 ${sn(v)} 줄어듦`;case'ammo':return`탄약 ${v}칸`;}return''}
+const pTxt=p=>`${TRT[p.tr](p)} ${eft(p)}.`;
+window.VPTXT=pTxt;window.VGTXT=gTxt;
+
+// ---------- 4. put them in ----------
+const VP={};window.VP=VP;
+for(const k in NEWG){const h=HEROES[k];if(!h)continue;const X=NEWG[k];
+ if(X.g){const key='v_'+k+'_g',s=Object.assign({nm:X.g[0]},X.g[1]);VG[key]=s;h.gad=key;h.sk[2]=[X.g[0],gTxt(s)]}
+ if(X.a&&ALT[k]){const key='v_'+k+'_a',s=Object.assign({nm:X.a[0]},X.a[1]);VG[key]=s;ALT[k][0]=[X.a[0],key];GK[key]=gTxt(s)}}
+for(const k in NEWP){if(!HEROES[k]||!ALT[k])continue;const key='v_'+k+'_p';VP[key]=NEWP[k][1];ALT[k][1]=[NEWP[k][0],key];PK[key]=pTxt(NEWP[k][1])}
+const SPK={};
+for(const k in NEWSP){const h=HEROES[k];if(!h)continue;SPK[k]=NEWSP[k][1];h.sk[3]=[NEWSP[k][0],pTxt(NEWSP[k][1])];if(typeof R6!=='undefined'&&R6[k])R6[k].sp=null}
+window.VSP=SPK;
+if(typeof VGC!=='undefined')for(const key in VG){const k=key.slice(2,-2);if(HEROES[k])VGC[key]=HEROES[k].bc||'#7dff8a'}
+
+// ---------- 5. gadget pictures (original) ----------
+(function(){const GI=window.GADICONS;if(!GI)return;const D='#1d1530',W='#ffffff',O=`stroke="${D}" stroke-width="1.4" stroke-linejoin="round"`;
+ const ci=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/>`,pa=(d,c)=>`<path d="${d}" fill="${c}" ${O}/>`,ln=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const hero=(x,y,r)=>ci(x,y,r,W)+`<circle cx="${x-r*.33}" cy="${y-r*.1}" r="${r*.15}" fill="${D}"/><circle cx="${x+r*.33}" cy="${y-r*.1}" r="${r*.15}" fill="${D}"/>`;
+ const DL={
+  self:c=>hero(12,12,6.5)+ln('M4 6l2 2M20 6l-2 2M12 2.5v2.5',c,1.8),
+  team:c=>hero(8,13,4)+hero(16,13,4)+ln('M3 5.5Q12 1 21 5.5',c,2),
+  ring:c=>`<circle cx="12" cy="12" r="8.5" fill="none" stroke="${c}" stroke-width="2.6"/>`+hero(12,12,4),
+  pulse:c=>`<circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="${c}" stroke-width="2.2"/>`+ci(12,12,2.4,W),
+  throw:c=>ln('M4 18Q9 3 17 10',W,1.8)+ci(18,13,4,c),
+  mark:c=>ln('M12 2v6',c,2)+pa('M9 7h6l-3 4z',c)+`<ellipse cx="12" cy="17" rx="8" ry="3.6" fill="none" stroke="${c}" stroke-width="2.2"/>`+ln('M8.5 17h7M12 15v4',W,1.4),
+  line:c=>pa('M3 10h16l2 2-2 2H3z',c)+ln('M4 12h14',W,1.4),
+  bolt:c=>pa('M4 10.5h9v-3l7 4.5-7 4.5v-3H4z',c),
+  hook:c=>ln('M3 12h11',W,1.8)+ln('M14 12a4 4 0 1 0 4-4',c,2.6)+pa('M18 5.5l2 3-3.4.6z',c),
+  swap:c=>pa('M4 8h11V5l5 4.5-5 4.5v-3H4z',c)+pa('M20 16H9v3l-5-4.5L9 10v3h11z',W),
+  tether:c=>ci(5,12,3,W)+ci(19,12,3,c)+ln('M8 12q2-3 4 0t4 0',c,1.8),
+  fan:c=>ln('M4 18L11 4M4 18L18 9M4 18L20 17',c,2.2)+ci(4,18,2.4,W),
+  cone:c=>pa('M4 12L20 4Q23 12 20 20z',c)+ci(4,12,2.4,W),
+  wave:c=>pa('M3 16c3-6 6-6 9 0s6 6 9 0v4H3z',c)+ln('M3 10c3-4 6-4 9 0s6 4 9 0',W,1.6),
+  dash:c=>hero(16,12,5)+ln('M2.5 8h7M1.5 12h8M2.5 16h7',c,2),
+  blink:c=>`<circle cx="6" cy="14" r="4" fill="none" stroke="${W}" stroke-width="1.6" stroke-dasharray="2 2"/>`+hero(17,10,4.4)+ln('M8 11.5l4-1.5',c,2),
+  leap:c=>ln('M3 19Q9 1 19 15',c,2)+hero(19,15,3.6)+`<ellipse cx="19" cy="20.5" rx="4" ry="1.4" fill="${c}"/>`,
+  zone:c=>`<ellipse cx="12" cy="14" rx="9.5" ry="5.5" fill="${c}" fill-opacity=".75" ${O}/>`+ln('M7 14q2.5-2 5 0t5 0',W,1.4),
+  trap:c=>pa('M12 5l2 5 5-1-3 4 3 4-5-1-2 5-2-5-5 1 3-4-3-4 5 1z',c)+ci(12,13,1.8,W),
+  orbit:c=>hero(12,12,4.5)+`<circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="2.5 3"/>`+ci(20.5,9,2.2,c)+ci(3.5,15,2.2,c),
+  ally:c=>hero(17,13,4.4)+ln('M3 13h7',c,2)+pa('M9.5 10.5l3 2.5-3 2.5z',c)+ln('M17 4v3.5M15.2 5.8h3.6',c,1.8),
+  rewind:c=>ln('M18 7.5A7.5 7.5 0 1 0 19.5 13',c,2.4)+pa('M17 4l3.5 4-4.5 1z',c)+hero(12,12.5,3.2)};
+ const BADGE=s=>{const P=Object.assign({},s.E,s.S,s.A,s.z);
+  const col=P.heal?'#7dff8a':P.sh||P.imm||P.dr?'#9fd8ff':P.stun?'#ffe14a':P.root?'#7bd65a':P.sil?'#ffd36a':P.daze?'#c79bff':P.slow?'#7fd8ff':P.burn?'#ff8a3a':P.rev?'#ff6ad0':P.vuln||P.weak?'#d0c8e8':P.pull||P.knock?'#ffc070':P.inv?'#b8a0ff':P.spd?'#7fe3ff':P.ammo||P.hst?'#ffa23a':P.sup||P.sap?'#ffcf33':P.dmgup?'#ff6a5a':P.dmg?'#ff5b5b':'#ffffff';
+  const g=P.heal?'M-2.5 0h5M0-2.5v5':P.stun?'M-2.6 0l1.6-1 1 1.6 1.4-2.2 1.2 2.2':P.sil?'M-2.4 2.4L2.4-2.4':P.slow?'M-2.6 0h5.2M0-2.6v5.2M-1.8-1.8l3.6 3.6M1.8-1.8l-3.6 3.6':P.root?'M-2.6 1.8q2.6-4 5.2 0':P.daze?'M-2 0a2 2 0 1 1 4 0a1.2 1.2 0 1 1-2.4 0':P.burn?'M0 2.8c-2.6 0-2.6-3 0-5.6c2.6 2.6 2.6 5.6 0 5.6z':P.rev?'M-2.8 0q2.8-3 5.6 0q-2.8 3-5.6 0z':P.ammo||P.hst?'M-1.2-2.6h2.4v5.2h-2.4z':P.spd?'M-2.6-1.6h3M-2.6 1.6h3M1 0h2':P.dmg?'M-2.4 2.4L2.4-2.4M0.4-2.4h2v2':'M0-2v4';
+  return `<circle cx="19.2" cy="19.2" r="4.3" fill="${col}" ${O}/><g transform="translate(19.2 19.2)"><path d="${g}" fill="none" stroke="${D}" stroke-width="1.4" stroke-linecap="round"/></g>`};
+ const MAIN=s=>{const P=Object.assign({},s.E,s.A,s.S,s.z);return P.heal?'#7dff8a':P.burn||P.dmg&&s.z?'#ff8a3a':P.slow||P.root?'#7fd8ff':P.stun||P.sil?'#ffe14a':P.daze||P.inv?'#c79bff':P.rev?'#ff6ad0':P.sh||P.imm||P.dr||P.cln?'#9fd8ff':P.pull||P.knock?'#ffc070':P.spd?'#7fe3ff':'#ffd25a'};
+ for(const key in VG){const s=VG[key],f=DL[s.d];if(!f)continue;GI[key]=f(MAIN(s))+BADGE(s)}
+ if(typeof gadImg==='function')for(const key in VG)try{gadImg(key)}catch(_){}})();
+
+// ---------- 6. new traits in play ----------
+const vpOf=b=>{if(!b||!b.h)return null;if(b.altP&&VP[b.altP])return VP[b.altP];if(b.hasSP&&!b.altP&&SPK[b.k])return SPK[b.k];return null};
+const host=()=>!G.netc;
+const pt=(b,t,s,col)=>{if(b&&!b.dead&&(b===G.P||b.team===(G.P&&G.P.team)||dist(b,G.P||b)<9*T))popText(b.x,b.y-(t||70),s,col||'#ffe08a')};
+function vs(b){let S=b.vps;if(!S||S.g!==G.proj){S=b.vps={g:G.proj,hc:0,ht:-9,cd:-99,ev:0,lw:0,lx:b.x,ly:b.y,st:now,alive:false,state:false}}return S}
+function stateOn(b,p){const S=vs(b);switch(p.tr){
+ case'still':return now-S.st>1;case'moving':return now-S.st<.25;case'close':return G.b.some(o=>o.team!==b.team&&!o.dead&&!o.obj&&dist(o,b)<3*T);
+ case'full':return b.hp>=b.max-1;case'ally':return G.b.some(o=>o!==b&&o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<3*T);
+ case'alone':return!G.b.some(o=>o!==b&&o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<5*T);case'bush':return typeof inBush==='function'&&inBush(b);case'supready':return b.sup>=1}return false}
+const isCC=o=>now<(o.slow||0)||now<(o.root||0)||now<(o.stun||0)||now<(o.h2daze||0);
+function hitCond(p,b,t){switch(p.tr){case'far':return dist(b,t)>5*T;case'near':return dist(b,t)<3*T;case'weakT':return t.hp<t.max*.5;case'ccT':return isCC(t);case'hitN':return true}return false}
+function teamOf(b,r){return G.b.filter(o=>o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<r)}
+function foesNear(x,y,team,r){return G.b.filter(o=>o.team!==team&&!o.dead&&!o.obj&&!o.leap&&Math.hypot(o.x-x,o.y-y)<r)}
+// one effect. t = the enemy it is about (hit target or attacker), at = a place (kill spot)
+function doEf(b,p,t,at,amt){const v=p.v,H=host();if(b.dead&&!['aburn','tspd','theal'].includes(p.ef))return;
+ switch(p.ef){
+  case'spd':b.spdUp=Math.max(b.spdUp||0,now+v);break;case'dmgup':b.dmgUp=Math.max(b.dmgUp||0,now+v);pt(b,70,'힘!','#ff8a6a');break;
+  case'sup':if(H)b.sup=Math.min(1,(b.sup||0)+v);break;case'gcd':b.gadT=Math.max(now,(b.gadT||0)-v);break;case'ammo':b.ammo=Math.min(3,(b.ammo||0)+v);break;
+  case'heal':if(H)heal(b,b.max*v,b);break;case'sh':h3Shield(b,b.max*v[0],v[1]);pt(b,70,'보호막','#9fd8ff');break;case'dr':b.h6dr={end:now+v[1],v:v[0]};pt(b,70,'단단해짐','#9fd8ff');break;
+  case'imm':b.shield=Math.max(b.shield||0,now+v);break;case'inv':b.cloak=Math.max(b.cloak||0,now+v);b.lastAtk=Math.min(b.lastAtk,now-1);if(typeof h6Poof==='function')h6Poof(b.x,b.y,'#b8a0ff');break;
+  case'hst':b.vhst=Math.max(b.vhst||0,now+v);break;
+  case'tspd':for(const o of teamOf(b,3.5*T))o.spdUp=Math.max(o.spdUp||0,now+v);fx({k:'ring',x:b.x,y:b.y,r:3.5*T,life:.45,col:'127,227,255'});break;
+  case'theal':if(H)for(const o of teamOf(b,3.5*T))heal(o,o.max*v,b);fx({k:'ring',x:b.x,y:b.y,r:3.5*T,life:.45,col:'125,255,138'});break;
+  case'tcln':for(const o of teamOf(b,3.5*T))h6Clean(o,v||1);fx({k:'ring',x:b.x,y:b.y,r:3.5*T,life:.45,col:'255,255,255'});break;
+  case'tsh':for(const o of teamOf(b,3.5*T))h3Shield(o,o.max*v[0],v[1]);fx({k:'ring',x:b.x,y:b.y,r:3.5*T,life:.45,col:'159,216,255'});break;
+  case'arev':for(const o of foesNear(b.x,b.y,b.team,7*T))o.reveal=Math.max(o.reveal||0,now+v);fx({k:'ring',x:b.x,y:b.y,r:7*T,life:.6,col:'255,106,208'});break;
+  case'aslow':for(const o of foesNear(b.x,b.y,b.team,3*T))o.slow=Math.max(o.slow||0,now+v);fx({k:'ring',x:b.x,y:b.y,r:3*T,life:.4,col:'127,216,255'});break;
+  case'asil':for(const o of foesNear(b.x,b.y,b.team,3.5*T))h2Silence(o,v);fx({k:'ring',x:b.x,y:b.y,r:3.5*T,life:.4,col:'255,211,106'});break;
+  case'aburn':{const c=at||t||b;if(H)for(const o of foesNear(c.x,c.y,b.team,2.5*T))applyBurn(o,b);if(t&&!t.dead&&!t.obj&&H)applyBurn(t,b);fx({k:'ring',x:c.x,y:c.y,r:2.5*T,life:.4,col:'255,138,58'});break}
+  case'zap':{if(!H)break;let best=null,bd=5*T;for(const o of G.b){if(o.team===b.team||o.dead||o.obj||o.leap||!visibleTo(o,b.team))continue;const d=dist(o,b);if(d<bd){bd=d;best=o}}
+   if(best){fx({k:'zap2',x:b.x,y:b.y-30,x2:best.x,y2:best.y-10,life:.25,col:'#ffe14a',seed:Math.random()*99});hurt(best,v*b.dm,b,0);AU.play('zap3',best.x,best.y)}break}
+  case'thorn':if(H&&t&&!t.dead)hurt(t,v*b.dm,b,0,true);break;case'burn':if(H&&t&&!t.dead&&!t.obj)applyBurn(t,b);break;
+  case'splash':if(H&&t&&amt>0)for(const o of foesNear(t.x,t.y,b.team,1.5*T))if(o!==t)hurt(o,amt*v,b,0,true);break;
+  default:{if(!t||t.dead||t.obj)break;const E={};
+   if(p.ef==='rev')E.rev=v;else if(p.ef==='daze')E.daze=v;else if(p.ef==='slow')E.slow=v;else if(p.ef==='stun')E.stun=v;else if(p.ef==='root')E.root=v;else if(p.ef==='vuln')E.vuln=v;else if(p.ef==='sil')E.sil=v;
+   else if(p.ef==='knock')E.knock=v;else if(p.ef==='pull')E.pull=v;else if(p.ef==='dry')E.dry=v;else if(p.ef==='sap')E.sap=v;else break;
+   if(typeof vFoe==='function')vFoe(b,t,E,b.x,b.y)}}}
+function fireEv(b,p,t,at,amt){const S=vs(b);if(p.cd){if(now-S.cd<p.cd)return;S.cd=now}doEf(b,p,t,at,amt)}
+// state modifiers (damage out / in, super charge)
+const OUT={dmg:1,extra:1},INN={red:1};
+const _vlHurt=hurt;
+hurt=function(t,amt,src,charge,quiet){
+ if(!t||t.dead||t.leap||now<(t.shield||0)||!(amt>0))return _vlHurt.apply(this,arguments);
+ const ps=src&&src!==t&&src.team!==t.team?vpOf(src):null,pt_=src&&src.team!==t.team?vpOf(t):null;let a=amt;
+ if(ps){if(ps.ef==='dmg'&&STATE[ps.tr]&&stateOn(src,ps))a*=1+ps.v;if(ps.ef==='extra'&&!quiet&&!t.obj&&hitCond(ps,src,t))a*=1+ps.v}
+ if(pt_&&pt_.ef==='red'&&STATE[pt_.tr]&&stateOn(t,pt_))a*=1-pt_.v;
+ const s0=src?src.sup:0,h0=t.hp;arguments[1]=a;const r=_vlHurt.apply(this,arguments);
+ if(ps&&ps.ef==='chg'&&STATE[ps.tr]&&src.sup>s0&&stateOn(src,ps))src.sup=Math.min(1,src.sup+(src.sup-s0)*ps.v);
+ if(!host()||t.hp>=h0&&!t.dead)return r;
+ // after a hit
+ try{if(ps&&!quiet&&!t.obj&&!t.minion){const S=vs(src);
+   if(ps.tr==='hitN'){if(now-S.ht>.15){S.ht=now;S.hc++;if(S.hc>=ps.n){S.hc=0;doEf(src,ps,t,null,h0-t.hp)}}}
+   else if(!STATE[ps.tr]&&ps.ef!=='extra'&&['far','near','weakT','ccT'].includes(ps.tr)&&hitCond(ps,src,t)){if(now-S.ht>.15){S.ht=now;doEf(src,ps,t,null,h0-t.hp)}}}
+  if(pt_&&pt_.tr==='hurt'&&src&&src!==t&&!t.dead)fireEv(t,pt_,src,null,0);
+  if(pt_&&pt_.tr==='low'&&!t.dead&&t.hp<t.max*.4){const S=vs(t);if(!S.lw){S.lw=1;doEf(t,pt_,src,null,0)}}}catch(err){console.error(err)}
+ return r};
+const _vlKill=kill;
+kill=function(t,src){const r=_vlKill.apply(this,arguments);
+ try{if(host()&&t&&!t.obj&&!t.minion&&t.h){const p=src&&src!==t&&src.team!==t.team?vpOf(src):null;if(p&&p.tr==='kill')doEf(src,p,null,{x:t.x,y:t.y},0);
+  for(const o of G.b){if(o===t||o.team!==t.team||o.dead||o.obj)continue;const q=vpOf(o);if(q&&q.tr==='allyDie')doEf(o,q,null,null,0)}}}catch(err){console.error(err)}return r};
+const _vlSuper=useSuper;useSuper=function(e){const r=_vlSuper.apply(this,arguments);if(r&&e&&host()){const p=vpOf(e);if(p&&p.tr==='super')try{doEf(e,p,null,null,0)}catch(err){console.error(err)}}return r};
+const _vlGad=useGadget;useGadget=function(e){const r=_vlGad.apply(this,arguments);if(r&&e&&host()){const p=vpOf(e);if(p&&p.tr==='gadget')try{doEf(e,p,null,null,0)}catch(err){console.error(err)}}return r};
+const _vlFire=fire;fire=function(e){const a0=e&&e.ammo,r=_vlFire.apply(this,arguments);if(r&&e&&host()&&a0>=1&&e.ammo<1){const p=vpOf(e);if(p&&p.tr==='lastAmmo')try{doEf(e,p,null,null,0)}catch(err){console.error(err)}}return r};
+const _vlSpd=spd;spd=function(b){let s=_vlSpd(b);const p=vpOf(b);if(p&&p.ef==='spd'&&STATE[p.tr]&&stateOn(b,p))s*=1+p.v;return s};
+function vpTick(dt){const H=host();
+ for(const b of G.b){if(!b.h||b.obj)continue;const S=vs(b);
+  if(Math.hypot(b.x-S.lx,b.y-S.ly)>1.5)S.st=now;S.lx=b.x;S.ly=b.y;
+  if(b.dead){S.alive=false;S.lw=0;continue}
+  const p=vpOf(b);
+  if(!S.alive&&G.phase==='play'){S.alive=true;S.ev=now;if(p&&p.tr==='spawn'&&H)doEf(b,p,null,null,0)}
+  if(!p)continue;
+  if(p.ef==='hst'&&STATE[p.tr]&&b.ammo<3&&stateOn(b,p))b.ammo=Math.min(3,b.ammo+p.v*dt/(b.h.reload*(typeof RLD==='number'?RLD:1)));
+  if(p.ef==='chg'&&STATE[p.tr]&&H&&b.sup<1&&stateOn(b,p)){}// handled on hits
+  if(p.tr==='every'&&H&&now-S.ev>=p.n){S.ev=now;doEf(b,p,null,null,0)}}}
+
+// ---------- 7. health in tens ----------
+for(const k of KEYS){const h=HEROES[k];if(h&&h.hp)h.hp=Math.round(h.hp/10)*10}
+const _vlStats=stats;stats=function(b){_vlStats.apply(this,arguments);if(b&&b.max>0&&!b.obj){const m=Math.max(10,Math.round(b.max/10)*10);if(m!==b.max){b.max=m;if(b.hp>m)b.hp=m}}};
+const _vlUpd=update;
+update=function(dt){_vlUpd(dt);if(!G||!G.b)return;
+ try{if(G.phase==='play')vpTick(Math.min(dt,.1))}catch(err){console.error(err)}
+ const H=host();
+ for(const b of G.b){if(b.dead||b.obj||!(b.hp>0))continue;
+  if(H){const q=Math.round(b.hp/10)*10;if(q!==b.hp)b.hp=Math.max(10,Math.min(b.max,q))}
+  else{const l=b.vlh;if(l!=null&&b.hp>=l+10&&now-(b.vhp||0)>.35&&!b.vlDead&&(b===G.P||dist(b,G.P||b)<10*T))popText(b.x,b.y-44,'+'+Math.round(b.hp-l),'#7dff8a')}
+  b.vlh=b.hp;b.vlDead=false}
+ for(const b of G.b)if(b.dead){b.vlh=null;b.vlDead=true}};
+
+// ---------- 8. bots with the new gadgets ----------
+function vBotGad(b){const sp=vSpec(b);if(!sp)return false;const o=b.tgt&&!b.tgt.dead?b.tgt:null,d=o?dist(b,o):1e9,see=o&&visibleTo(o,b.team);
+ const P=Object.assign({},sp.E,sp.z),A=sp.A||{},S=sp.S||{},L=(sp.L||3)*T,r=(sp.r||1.5)*T;let go=false,a=null,dd=null;
+ const aimAt=(x,y)=>{a=Math.atan2(y-b.y,x-b.x);dd=Math.hypot(x-b.x,y-b.y)};
+ const lead=(t,k)=>{const vx=t.vx||0,vy=t.vy||0;aimAt(t.x+vx*k,t.y+vy*k)};
+ const hurtAlly=(R,f)=>{let best=null,bv=f;for(const q of G.b){if(q.team!==b.team||q.dead||q.obj||dist(q,b)>R)continue;const v=q.hp/q.max;if(v<bv){bv=v;best=q}}return best};
+ const bad=q=>now<(q.slow||0)||now<(q.root||0)||now<(q.stun||0)||!!q.burn||now<(q.h2sil||0)||now<(q.h2daze||0);
+ switch(sp.d){
+  case'self':go=(S.heal||S.imm||S.dr||S.sh)?o&&d<6*T&&(b.hp<b.max*.55||now-b.lastHurt<.5&&b.hp<b.max*.8):S.inv||S.spd&&!S.hst?(o&&d<5*T&&(b.retreat||b.hp<b.max*.5))||(o&&d>4*T&&d<8*T&&b.hp>b.max*.7&&Math.random()<.3):
+   S.hst||S.ammo?o&&d<b.h.range*T&&b.ammo<1.2:S.dmgup||S.sup?o&&see&&d<b.h.range*T*.9:S.cln?bad(b):false;break;
+  case'team':go=A.heal?!!hurtAlly(r,.6):A.cln?teamOf(b,r).some(bad):o&&d<b.h.range*T&&teamOf(b,r).length>=1;break;
+  case'ally':{const q=A.heal||A.sh||A.dr||A.cln?hurtAlly(L,.6):null;if(q){go=true;if(q!==b)aimAt(q.x,q.y);else a=b.face}else if((A.spd||A.ammo||A.sup)&&o&&d<b.h.range*T){const m=G.b.find(x=>x!==b&&x.team===b.team&&!x.dead&&!x.obj&&dist(x,b)<L);if(m){go=true;aimAt(m.x,m.y)}}break}
+  case'ring':case'pulse':case'orbit':go=o&&!o.obj&&d<r*(sp.d==='pulse'?.8:.95);break;
+  case'rewind':go=o&&d<b.h.range*T&&b.hp<b.max*.75;break;
+  case'blink':case'dash':if(sp.E&&o&&!o.obj&&see&&d<L*1.1&&b.hp>b.max*.4){go=true;aimAt(o.x,o.y)}else if(o&&d<4*T&&(b.retreat||b.hp<b.max*.4)){go=true;a=Math.atan2(b.y-o.y,b.x-o.x);dd=L}
+   else if(!sp.E&&(S.ammo||S.hst)&&o&&d>b.h.range*T*.6&&d<b.h.range*T+L&&b.ammo<1.5&&b.hp>b.max*.5){go=true;aimAt(o.x,o.y)}break;
+  case'leap':if(sp.E&&o&&!o.obj&&d<L*1.05&&b.hp>b.max*.35){go=true;aimAt(o.x,o.y)}else if(o&&d<3.5*T&&(b.retreat||b.hp<b.max*.4)){go=true;a=Math.atan2(b.y-o.y,b.x-o.x);dd=L}break;
+  case'cone':go=o&&see&&d<r*.95;if(go)aimAt(o.x,o.y);break;
+  case'swap':go=o&&see&&!o.obj&&d<L*.9&&(sp.S?b.hp<b.max*.5:b.hp>b.max*.55);if(go)lead(o,d/1400);break;
+  case'hook':case'tether':case'bolt':case'line':case'fan':case'wave':go=o&&see&&d<L*.92&&(!o.obj||P.dmg);if(go)lead(o,d/1400);break;
+  case'throw':case'mark':case'zone':{const k=sp.d==='mark'?(sp.delay||.8)*.6:sp.d==='throw'?.35:.2;if(o&&see&&d<L*1.05&&(!o.obj||P.dmg)){go=true;lead(o,k)}
+   else if(sp.d==='throw'&&A.heal){const q=hurtAlly(L,.6);if(q){go=true;aimAt(q.x,q.y)}}break}
+  case'trap':if(o&&d<L*1.2&&!o.obj){go=true;lead(o,.5)}break}
+ if(!go)return true;
+ if(a!=null)b.gAim={a,d:dd,t:now};useGadget(b);return true}
+const _vlAiG=aiGadget;
+aiGadget=function(b,o,d,dt){const sp=vSpec(b);if(!sp)return _vlAiG.apply(this,arguments);
+ const P=typeof aiPar==='function'?aiPar(b):{gadRate:1.5};if(b.gad<=0||now<b.gadT||Math.random()>dt*(P.gadRate||1.5))return;vBotGad(b)};
+if(typeof altGadgetBot==='function'){const _vlAlt=altGadgetBot;altGadgetBot=function(b,dt){if(!vSpec(b))return _vlAlt.apply(this,arguments);if(b.gad<=0||now<b.gadT||Math.random()>dt*1.5)return;vBotGad(b)}}
+
+// ---------- 9. words in the help ----------
+window.VLATE={NEWG,NEWP,NEWSP,count:()=>({g:Object.keys(VG).length,p:Object.keys(VP).length,sp:Object.keys(SPK).length})};
+})();
 
 </script>
 </body>
