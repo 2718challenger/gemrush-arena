@@ -4588,8 +4588,8 @@ EVENTS.push({n:'금고 털이 축제',d:'슈퍼가 1.8배 빨리 찬다',mode:'v
 // ---------- navigation grid ----------
 const AIN={map:null,sig:null,cols:0,base:null,brk:null,dyn:[null,null],dynKey:'',fields:new Map(),t:-1,ver:0};
 const AI_NB=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]];
-var AI2P={lowTank:.28,lowDive:.3,lowMid:.38,lowBack:.42,lowRatio:.08,lowGem:.15,unHi:.85,unMid:.6,reachK:1.35,reachMin:6,regroup:.45,idTank:.45,idDive:.52,idMid:.7,idBack:.84,tDist:.8,tHp:3,tKill:2.6,tInR:2.2,tFocus:1.1,tStick:1.5,tGem:.55,spring:.7,carryG:6,carryHp:.6,supRate:4,gadRate:1.6,healG:.42,dashHp:.55,leapHp:.5,ambWait:1.2,memT:3,chargeHp:.5,ballShoot:5.8,ballShoot2:8.5,passRate:2.5,passNear:2,tPeel:0,outK:1,wallFix:1,juke:0};// bot tuning numbers (self-play tuned)
-var AI2M={};const _aiPM=new WeakMap();const aiPar=b=>{const P=b&&b.aiP||AI2P,m=typeof G!=='undefined'&&G&&AI2M[G.mode];if(!m)return P;let c=_aiPM.get(P);if(!c||c.m!==m||c.md!==G.mode){c={m,md:G.mode,v:Object.assign({},P,m)};_aiPM.set(P,c)}return c.v};// per-mode overrides
+var AI2P={lowTank:.28,lowDive:.3,lowMid:.38,lowBack:.42,lowRatio:.08,lowGem:.15,unHi:.85,unMid:.6,reachK:1.35,reachMin:6,regroup:.45,idTank:.45,idDive:.52,idMid:.7,idBack:.84,tDist:.8,tHp:3,tKill:2.6,tInR:2.2,tFocus:1.1,tStick:1.5,tGem:.55,spring:.7,carryG:6,carryHp:.6,supRate:4,gadRate:1.6,healG:.42,dashHp:.55,leapHp:.5,ambWait:1.2,memT:3,chargeHp:.5,ballShoot:5.8,ballShoot2:8.5,passRate:2.5,passNear:2,tPeel:0,outK:1,wallFix:1,juke:0,leadK:.6,leadCap:.7,hDodge:1,hReact:.32,hSee:.5,hFlip:.18};// bot tuning numbers (self-play tuned)
+var AI2M={ball:{reachK:1.7}};/* per-mode changes that won in self-play: ball 59% over 435 games */const _aiPM=new WeakMap();const aiPar=b=>{const P=b&&b.aiP||AI2P,m=typeof G!=='undefined'&&G&&AI2M[G.mode];if(!m)return P;let c=_aiPM.get(P);if(!c||c.m!==m||c.md!==G.mode){c={m,md:G.mode,v:Object.assign({},P,m)};_aiPM.set(P,c)}return c.v};// per-mode overrides
 const aiWallCh=c=>c==='#'||c==='W';
 const aiBrkCh=c=>c==='C'||c==='D'||c==='X';
 const aiDmgZone=z=>z.kind!=='turret'&&z.kind!=='echo'&&z.kind!=='puddle'&&z.kind!=='bloom';
@@ -4754,18 +4754,22 @@ function aiOrbit(b,o,want){const base=Math.atan2(b.y-o.y,b.x-o.x),lob=b.h.atk===
  N.orbP=null;return null}
 
 // ---------- dodging ----------
-function aiDodge(b,mv){if(b.skill<.2)return;const N=b.nv;
+function aiDodge(b,mv){if(b.skill<.2)return;const N=b.nv,P=aiPar(b);
  if(now<N.dgT){mv.x+=N.dgx;mv.y+=N.dgy;return}
- if(Math.random()>b.skill*1.15)return;
+ if(!P.hDodge&&Math.random()>b.skill*1.15)return;
+ // like a person: a shot is only seen once it has been flying for a reaction time, it is sometimes missed, and the side is sometimes misread
+ const seen=P.hDodge?(N.dgSeen||(N.dgSeen=new WeakMap())):null,rt=P.hDodge?Math.max(.12,P.hReact-.14*b.skill):0;
  let ax=0,ay=0,hit=false;
  for(const p of G.proj){if(!p.o||p.o.team===b.team||p.orbit||p.delay>0)continue;
+  let v=null;if(seen){v=seen.get(p);if(!v){v={t:now,ok:Math.random()<P.hSee+b.skill*.25,flip:Math.random()<P.hFlip*(1.3-b.skill)};seen.set(p,v)}
+   if(!v.ok||now-v.t<rt||Math.hypot(p.x-b.x,p.y-b.y)>10*T)continue}
   if(p.lob||p.strike){if(p.zone&&p.zone!=='storm'&&p.zone!=='thorns'&&p.zone!=='shock')continue;const tx=p.strike?p.x:p.tx,ty=p.strike?p.y:p.ty,dx=b.x-tx,dy=b.y-ty,dd=Math.hypot(dx,dy)||1;
    if(dd<p.aoe+b.r+10){ax+=dx/dd*1.8;ay+=dy/dd*1.8;hit=true}continue}
   const rx=b.x-p.x,ry=b.y-p.y,vv=p.vx*p.vx+p.vy*p.vy;if(vv<1)continue;const tt=(rx*p.vx+ry*p.vy)/vv;if(tt<0||tt>.65)continue;
   const mx=rx-p.vx*tt,my=ry-p.vy*tt,md=Math.hypot(mx,my);if(md>b.r+(p.r||7)+8)continue;
-  let px=-p.vy,py=p.vx;const pl=Math.hypot(px,py)||1;px/=pl;py/=pl;let s=(mx*px+my*py)>=0?1:-1;
+  let px=-p.vy,py=p.vx;const pl=Math.hypot(px,py)||1;px/=pl;py/=pl;let s=(mx*px+my*py)>=0?1:-1;if(v&&v.flip)s=-s;
   if(aiBlocked(b,px*s,py*s,b.r+14,true))s=-s;ax+=px*s*1.7;ay+=py*s*1.7;hit=true}
- if(hit){N.dgx=ax;N.dgy=ay;N.dgT=now+.22;mv.x+=ax;mv.y+=ay}}
+ if(hit){N.dgx=ax;N.dgy=ay;N.dgT=now+(P.hDodge?rnd(.18,.32):.22);mv.x+=ax;mv.y+=ay}}
 
 // ---------- stuck watch ----------
 function aiStuck(b,want,dt){const N=b.nv;N.wa=(N.wa||0)*.9+Math.hypot(want.x,want.y)*.1;
@@ -4957,7 +4961,7 @@ function aiAct(b,dt){const h=b.h,R=h.range*T,lob=h.atk==='lob',I=b.I||{},N=b.nv;
  if(o&&see&&now>=b.react&&b.atkCd<=0&&d<=reach&&b.ammo>=1){
   // hold the last shot for a better chance unless they are close, slowed, or nearly dead
   const good=b.ammo>=2||d<R*.7||now<o.slow||now<o.root||now<o.stun||o.hp<aiBurst(b)||b.retreat;
-  if(good){const n=(1.25-b.skill)*.38*(o.ai?1:FAIR.aim),dir=Math.atan2(o.y-b.y,o.x-b.x);let la=leadAng(b,o,lob?Math.max(200,d/(.5+d/LOBV)):pspd(h));
+  if(good){const n=(1.25-b.skill)*.38*(o.ai?1:FAIR.aim),dir=Math.atan2(o.y-b.y,o.x-b.x);let la=aiLead(b,o,lob?Math.min(.5+d/LOBV,d/200):d/Math.max(1,pspd(h)),aiPar(b));
    fire(b,angLerp(dir,la,rnd(.25,1)*b.skill)+rnd(-n,n),lob?Math.min(R,d+Math.hypot(o.avx||0,o.avy||0)*.25*b.skill):d);shot=true;
    b.atkCd=(b.ammo>=2&&d<R*.6?rnd(.18,.4):rnd(.45,.95))/(.5+b.skill*.6)}}
  if(!shot&&b.atkCd<=0&&b.ammo>=1){
@@ -4969,6 +4973,8 @@ function aiAct(b,dt){const h=b.h,R=h.range*T,lob=h.atk==='lob',I=b.I||{},N=b.nv;
  if(G.mode==='vault'&&typeof vaultShot==='function')vaultShot(b);
  aiSuper(b,o,d,see,dt);aiGadget(b,o,d,dt)}
 
+// aim ahead of a moving target by the shot's flight time (k: how much of it, cap: longest flight we trust)
+function aiLead(b,o,ft,P){const t=Math.min(P.leadCap,ft)*P.leadK*(o&&!o.ai?FAIR.lead:1),vx=o.avx!=null?o.avx:o.vx,vy=o.avy!=null?o.avy:o.vy;return Math.atan2(o.y+(vy||0)*t-b.y,o.x+(vx||0)*t-b.x)}
 function aiSuper(b,o,d,see,dt){const P=aiPar(b);if(b.sup<1||now<b.react||Math.random()>dt*P.supRate)return;const h=b.h,s=h.sup,SR=h.supRange*T,fin=o&&o.hp<h.supDmg*b.dm*1.4;
  const nearN=r=>G.b.filter(x=>x.team!==b.team&&!x.dead&&!x.obj&&visibleTo(x,b.team)&&dist(x,b)<r).length;
  if(s==='totem'){const al=G.b.find(x=>x.team===b.team&&!x.dead&&!x.obj&&x.hp<x.max*.6&&dist(x,b)<4*T);if(al||o&&d<4.5*T)useSuper(b,al?Math.atan2(al.y-b.y,al.x-b.x):b.face,al?Math.min(dist(al,b),3*T):T*1.2);return}
@@ -5745,7 +5751,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17h';
+const GR_VER='12.17i';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
