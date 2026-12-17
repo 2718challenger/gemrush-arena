@@ -5744,7 +5744,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17d';
+const GR_VER='12.17e';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -5916,7 +5916,7 @@ const netRem=t=>t>now?Math.min(999,Math.round((t-now)*10)):0;
 function netHero(b){const h=[nr(b.x),nr(b.y),nr((b.face||0)*100),nr(Math.max(0,b.hp)),nr(b.max),(b.dead?1:0)|(b.rootK==='ice'?2:0),nr(b.ammo*10),nr((b.sup||0)*100),b.gems|0,b.cubes|0,b.ack|0,b.gad|0,netRem(b.gadT||0),nr((b.odg||0)*100),b.plates|0,b.bty|0,b.ph|0,
   netRem(b.shield),netRem(b.armor),netRem(b.slow),netRem(b.root),netRem(b.stun),netRem(b.spdUp||0),netRem(b.dmgUp||0),netRem(b.reveal),netRem(b.cloak||0),netRem(b.odT||0),netRem(b.vuln)];
  while(h.length>17&&h[h.length-1]===0)h.pop();return h}
-function netHostTick(){if(!NET.on||!G||!G.net)return;const t=performance.now();if(t-NET.lastSnap<66)return;NET.lastSnap=t;
+function netHostTick(){if(!NET.on||!G||!G.net)return;const t=performance.now();if(t-NET.lastSnap<(NET.p2p?50:66))return;NET.lastSnap=t;
  if(t-(NET.lastPeerChk||0)>1000){NET.lastPeerChk=t;try{netHostPeers()}catch(e){console.error(e)}}
  netRosSync();netFlushHurt();NET.sq++;
  const ph={ready:'r',play:'p',roundEnd:'e',over:'o'}[G.phase]||'p';
@@ -9000,7 +9000,7 @@ const KB_LOBBY=[ // [key code, button id, chip text, what it does]
  ['Enter','play','Enter','플레이'],['KeyM','bMode','M','모드 고르기'],['KeyH','bHeroes','H','영웅'],['KeyI','plate','I','지금 영웅 정보'],
  ['KeyB','bBoxes','B','상자'],['KeyT','bRoad','T','트로피 여정'],['KeyG','bRw','G','보상'],['KeyS','bShop','S','상점'],
  ['KeyN','bNet','N','친구와 함께'],['Digit3','d3Btn','3','듀얼 영웅 3명 (듀얼 모드)'],['KeyO','setB','O','설정'],['KeyK','kbB','K','키 안내']];
-const KB_SET=[['Digit1','musB','1'],['Digit2','mute','2'],['Digit3','fxB','3']];
+const KB_SET=[['Digit1','musB','1'],['Digit2','mute','2']];
 const KB_MISC=[['kbX','Esc'],['shX','Esc'],['netX','Esc'],['again','Enter'],['lobbyBtn','Esc'],['bRoadTop','T'],['gemPill','S']];
 
 // ---- style ----
@@ -9049,7 +9049,7 @@ ${K('F','가젯')}${K('T','감정표현 창 열기')}${K('1 2 3 4','감정표현
 <h4>로비</h4><div class="kg">${KB_LOBBY.map(r=>K(r[2],r[3])).join('')}</div>
 <h4>창과 메뉴</h4><div class="kg">
 ${K('방향키','버튼 고르기 (Tab도 돼요)')}${K('Enter','고른 버튼 누르기')}${K('Esc','창 닫기')}
-${K('1 2 3','설정 창: 배경음악 · 소리 · 이펙트')}</div>
+${K('1 2','설정 창: 배경음악 · 소리')}</div>
 <h4>결과 화면 · 상자</h4><div class="kg">${K('Enter','다시 하기')}${K('Esc','로비로')}${K('Space','상자 열기 · 다음 보상')}</div>
 <p class="kn">Ctrl, Alt, Cmd를 누른 채로 쓰는 브라우저 단축키는 그대로 둬요. 화면을 터치하면 버튼 위 키 표시는 사라져요.</p></div>`;
 document.body.appendChild(help);
@@ -9923,30 +9923,52 @@ function p2pWire(L,dc){L.dc=dc;
  dc.onopen=()=>{L.open=true;L.rxT=performance.now();if(L.onopen)L.onopen()};
  dc.onclose=()=>p2pKill(L);dc.onerror=()=>{};
  if(dc.readyState==='open')setTimeout(()=>{if(!L.open&&!L.dead&&dc.readyState==='open')dc.onopen()},0);
- dc.onmessage=e=>{L.rxT=performance.now();P2P.rx++;if(typeof e.data!=='string'||e.data.length>200000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
-  if(m&&typeof m==='object'&&L.on)L.on(m)}}
+ dc.onmessage=e=>p2pRx(L,e)}
+function p2pRx(L,e){L.rxT=performance.now();P2P.rx++;if(typeof e.data!=='string'||e.data.length>200000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+ if(m&&typeof m==='object'&&L.on)L.on(m)}
+// 12.17e: a second, "fast" channel that never waits for a lost packet to be sent again.
+// Match snapshots and stick movement go here: a newer one is coming in 50 ms anyway, so a lost one is simply skipped
+// instead of holding up everything behind it (that holding-up is what made the game stutter on a weak Wi-Fi).
+function p2pFastWire(L,dc){L.fdc=dc;dc.onmessage=e=>p2pRx(L,e);dc.onerror=()=>{}}
+function p2pSendFast(L,s){if(!L||L.dead)return;const f=L.fdc;
+ if(f&&f.readyState==='open'){if(f.bufferedAmount>24000)return;try{f.send(s);L.txT=performance.now();P2P.tx++}catch(e){}return}
+ // no fast channel (older copy of the game on the other phone): use the normal one, but never pile up old snapshots
+ if(L.dc&&L.dc.bufferedAmount>48000)return;p2pSend(L,s)}
 function p2pSend(L,m){if(!L||L.dead||!L.dc||L.dc.readyState!=='open')return;try{L.dc.send(typeof m==='string'?m:JSON.stringify(m));L.txT=performance.now();P2P.tx++}catch(e){}}
-function p2pKill(L){if(!L||L.dead)return;L.dead=true;L.open=false;try{L.dc&&L.dc.close()}catch(e){}try{L.pc.close()}catch(e){}if(L.gone)L.gone()}
+function p2pKill(L){if(!L||L.dead)return;L.dead=true;L.open=false;try{L.dc&&L.dc.close()}catch(e){}try{L.fdc&&L.fdc.close()}catch(e){}try{L.pc.close()}catch(e){}if(L.gone)L.gone()}
 // host side: make an invite code
-async function p2pOffer(){const L=p2pLink();p2pWire(L,L.pc.createDataChannel('gr',{ordered:true}));
+async function p2pOffer(){const L=p2pLink();p2pWire(L,L.pc.createDataChannel('gr',{ordered:true}));p2pFastWire(L,L.pc.createDataChannel('gs',{ordered:false,maxRetransmits:0}));
  await L.pc.setLocalDescription(await L.pc.createOffer());L.code=p2pPack(await p2pGather(L.pc),'o');return L}
 // friend side: read the invite code, make an answer code
 async function p2pAnswer(code){const d=p2pUnpack(code);if(!d||d.kind!=='o')throw{code:'badcode'};
- const L=p2pLink();L.pc.addEventListener('datachannel',e=>p2pWire(L,e.channel));
+ const L=p2pLink();L.pc.addEventListener('datachannel',e=>{if(e.channel.label==='gs')p2pFastWire(L,e.channel);else p2pWire(L,e.channel)});
  await L.pc.setRemoteDescription({type:'offer',sdp:d.sdp});await L.pc.setLocalDescription(await L.pc.createAnswer());
  L.code=p2pPack(await p2pGather(L.pc),'a');return L}
 async function p2pAccept(L,code){const d=p2pUnpack(code);if(!d)throw{code:'badcode'};if(d.kind!=='a')throw{code:'wrongkind'};
  await L.pc.setRemoteDescription({type:'answer',sdp:d.sdp})}
 
 // ---------- the hub: looks like a platform room to net.js ----------
+// which updates may go on the fast channel: a snapshot alone, or stick movement with no new button press
+function p2pFastKind(p,H){const ks=Object.keys(p);if(!ks.length)return false;
+ if(ks.length===1&&ks[0]==='S'&&p.S)return true;
+ if(ks.every(k=>k==='i'||k==='a')&&Array.isArray(p.i)){const a=Array.isArray(p.a)&&p.a.length?p.a[p.a.length-1]:null,as=a&&+a[0]||0;
+  if(as>H.aSent){H.aSent=as;return false}return true}
+ return false}
+// an update that arrives after a newer one (the fast channel doesn't keep order): keep the newer parts
+function p2pLate(old,d){if(!old)return d;let o=d;
+ if(d.S&&old.S&&d.S.m===old.S.m&&+d.S.q<=+old.S.q){o=Object.assign({},o);delete o.S}
+ if(Array.isArray(d.i)&&Array.isArray(old.i)&&+d.i[0]<=+old.i[0]){if(o===d)o=Object.assign({},o);delete o.i;delete o.a}
+ return o}
 function p2pHub(host){const me=p2pId();let mine={},alive=true,fireT=0;const others=new Map(),links=new Set(),pf=[],ef=[];
  const fz=(id,pr)=>Object.freeze({peer:id,by:id,isMe:false,sameTab:false,kind:'user',guest:false,updatedAt:Date.now(),presence:pr});
  const fire=()=>{if(fireT||!alive)return;fireT=setTimeout(()=>{fireT=0;if(!alive)return;const ps=H.peers();for(const f of pf)try{f({peers:ps,joined:[],left:[],updated:[]})}catch(e){console.error(e)}},0)};
  const merge=(o,p)=>{const n=Object.assign({},o||{});for(const k in p){if(k==='__proto__')continue;if(p[k]===null)delete n[k];else n[k]=p[k]}return Object.freeze(n)};
- const relay=(from,m)=>{if(!host)return;const s=JSON.stringify(m);for(const L of links)if(L!==from&&L.id)p2pSend(L,s)};
- const H={me,host,links,others,
+ const relay=(from,m)=>{if(!host)return;if(m.t==='u'&&m.d&&('i'in m.d||'a'in m.d)){const d=Object.assign({},m.d);delete d.i;delete d.a;if(!Object.keys(d).length)return;m={t:'u',f:m.f,d}}
+  const s=JSON.stringify(m);for(const L of links)if(L!==from&&L.id)p2pSend(L,s)};
+ const H={me,host,links,others,aSent:0,
   presence(patch){if(!alive)return Promise.reject({code:'invalid_argument',message:'left'});const n=Object.assign({},mine);
-   for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=patch[k]}mine=n;const s=JSON.stringify({t:'u',f:me,d:patch});for(const L of links)p2pSend(L,s);return Promise.resolve()},
+   for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=patch[k]}mine=n;const s=JSON.stringify({t:'u',f:me,d:patch}),fast=p2pFastKind(patch,H);
+   for(const L of links){if(fast)p2pSendFast(L,s);else p2pSend(L,s)}return Promise.resolve()},
   peers(){const out=[Object.freeze({peer:me,by:me,isMe:true,sameTab:true,kind:'user',guest:false,presence:Object.freeze(Object.assign({},mine))})];
    for(const[id,o]of others)out.push(o);return out},
   onPeers(f,e){pf.push(f);if(e)ef.push(e);setTimeout(fire,0);return()=>{}},
@@ -9962,7 +9984,8 @@ function p2pHub(host){const me=p2pId();let mine={},alive=true,fireT=0;const othe
      if(!L.id||f!==L.id)return}
     if(!f||f===me)return;
     if(m.t==='h'){others.set(f,fz(f,merge({},m.d&&typeof m.d==='object'?m.d:{})));fire()}
-    else if(m.t==='u'&&m.d&&typeof m.d==='object'){others.set(f,fz(f,merge(others.has(f)?others.get(f).presence:{},m.d)));relay(L,m);fire()}
+    else if(m.t==='u'&&m.d&&typeof m.d==='object'){const old=others.has(f)?others.get(f).presence:null,d=p2pLate(old,m.d);if(!Object.keys(d).length)return;
+     others.set(f,fz(f,merge(old||{},d)));relay(L,d===m.d?m:{t:'u',f,d});fire()}
     else if(m.t==='x'&&!host){others.delete(f);fire()}
     else if(m.t==='x'&&host){p2pKill(L)}};
    L.gone=()=>{links.delete(L);if(!alive)return;
@@ -9976,7 +9999,7 @@ setInterval(()=>{const H=P2P.hub;if(!H)return;const t=performance.now();
 
 // ---------- start a game session over the hub (same steps as net.js netOpen, without the platform room) ----------
 function p2pOpenNet(H){if(NET.on)netLeave(true);P2P.hub=H;const host=H.host;
- Object.assign(NET,{sub:H,code:'직접 연결',host,cl:!host,on:true,p2p:true,hadHost:false,order:[],mid:0,rv:0,ros:[],lastL:'',joinT:performance.now()});
+ Object.assign(NET,{sub:H,code:'직접 연결',host,cl:!host,on:true,p2p:true,DL:.1,hadHost:false,order:[],mid:0,rv:0,ros:[],lastL:'',joinT:performance.now()});
  NET.name=netName();save.nick=NET.name;store();netHook(H);NET.mine={};NET.rejoin=0;
  if(host){netSet({gv:GR_VER,h:1,n:NET.name,k:save.sel,L:netLobbyObj(),R:null,S:null});netStatus('')}
  else{netSet({gv:GR_VER,h:0,n:NET.name,k:save.sel,lo:netLo(),t:0,i:null,a:[]});netStatus('방장과 연결됐어요. 방장이 시작하면 함께 들어가요.')}
@@ -9986,7 +10009,7 @@ function p2pOpenNet(H){if(NET.on)netLeave(true);P2P.hub=H;const host=H.host;
   netStatus('방장과의 직접 연결이 끊겼어요. 같은 와이파이인지 확인하고, 방장에게 새 초대 코드를 받아 다시 들어와 주세요.');return}_lost(s,e)}}
 {const _rj=netRejoin;netRejoin=function(old){if(NET.p2p)return Promise.resolve();return _rj(old)}}
 {const _adv=netAdvert;netAdvert=function(on){if(NET.p2p)on=false;return _adv(on)}}
-{const _lv=netLeave;netLeave=function(q){const was=NET.p2p;NET.p2p=false;if(was){if(P2P.pend){p2pKill(P2P.pend);P2P.pend=null}P2P.hub=null;P2P.ui='';P2P.err=''}_lv(q);p2pPaint()}}
+{const _lv=netLeave;netLeave=function(q){const was=NET.p2p;NET.p2p=false;if(was){NET.DL=.11;if(P2P.pend){p2pKill(P2P.pend);P2P.pend=null}P2P.hub=null;P2P.ui='';P2P.err=''}_lv(q);p2pPaint()}}
 {const _dg=netDiag;netDiag=function(){if(!NET.p2p&&!P2P.ui)return _dg();const el=$('netD');if(!el)return;const H=P2P.hub;
  const ls=H?[...H.links]:[],st=ls.map(L=>{let s='?';try{s=L.pc.connectionState}catch(e){}return(L.id||'?').slice(-4)+':'+s}).join(' ');
  el.textContent=`진단 ${GR_VER} · 직접 연결 ${NET.on?(NET.host?'방장':'참가'):'준비'} · 연결 ${ls.filter(L=>L.open).length} · 보냄${P2P.tx} 받음${P2P.rx}${st?' · '+st:''}${P2P.pend?' · 초대 대기 '+(P2P.pend.pc.iceConnectionState||''):''}${P2P.gl?' · 답 '+(P2P.gl.pc.iceConnectionState||''):''}${P2P.err?' · 오류 '+P2P.err:''}`}}
@@ -10487,6 +10510,24 @@ function vSteer(dt){if(!G||!G.proj)return;
   g.addColorStop(0,`rgba(255,190,70,${.55*a})`);g.addColorStop(.6,`rgba(255,90,30,${.4*a})`);g.addColorStop(1,'rgba(160,30,10,0)');c.fillStyle=g;c.beginPath();c.ellipse(z.x,z.y,z.r,z.r*.7,0,0,7);c.fill();
   c.fillStyle=`rgba(255,230,140,${.8*a})`;for(let i=0;i<4;i++){const t=(now*1.3+i*.25)%1,an=i*1.7+z.born;c.beginPath();c.arc(z.x+Math.cos(an)*z.r*.45,z.y+Math.sin(an)*z.r*.3-t*10,3*(1-t),0,7);c.fill()}}
  for(const p of G.proj){if(!p.vLg)continue;const a=Math.max(0,Math.min(1,(p.vLg-now)*3));c.strokeStyle=`rgba(255,255,255,${.35*a})`;c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,(p.r||7)+5,0,7);c.stroke()}}catch(x){}}}
+
+</script>
+<script>
+'use strict';
+// ================= ONE EFFECTS LEVEL (12.17e) =================
+// The "화려하게" (fancy) effects level is gone: it made each frame 3-4 times slower to draw on a phone, and a slow
+// host phone also sends match updates less often, so friends saw the lag too. The game always uses the light level now,
+// the effects button is removed from settings, and phones start one step lower in screen sharpness
+// (the game still raises it by itself when frames are fast for a while).
+(function(){
+ if(typeof VFX!=='undefined'){try{Object.defineProperty(VFX,'lo',{get:()=>true,set(){},configurable:true})}catch(e){VFX.lo=true}}
+ try{if(typeof save!=='undefined'&&save){save.fxLo=true}}catch(e){}
+ if(typeof vFxBtn==='function')vFxBtn=function(){};
+ const drop=()=>{const b=$('fxB');if(!b)return;const r=b.closest('.sr');(r||b).remove()};drop();
+ // the settings panel may build its rows again later; keep the effects row out
+ const sb=$('setB');if(sb)sb.addEventListener('click',()=>setTimeout(drop,0));
+ if(typeof PERF!=='undefined'&&PERF.phone&&PERF.lv<2){PERF.lv=2;try{perfApply()}catch(e){}}
+})();
 
 </script>
 </body>
