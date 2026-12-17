@@ -5744,7 +5744,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17f';
+const GR_VER='12.17g';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -10537,6 +10537,145 @@ function vSteer(dt){if(!G||!G.proj)return;
  const sb=$('setB');if(sb)sb.addEventListener('click',()=>setTimeout(drop,0));
  if(typeof PERF!=='undefined'&&PERF.phone&&PERF.lv<2){PERF.lv=2;try{perfApply()}catch(e){}}
 })();
+
+</script>
+<script>
+'use strict';
+// ================= SPECIAL BOXES (12.17g) =================
+// Four new box kinds beside the normal / big / mega boxes. All are opened with in-game tokens (or come from the
+// admin panel); no real money anywhere.
+//  - skin box: one outfit the player doesn't have yet, for a hero they own (cheaper outfits come up more often)
+//  - hero box: 3 draws with 4x the new-hero chance of a normal draw
+//  - power box: 6 draws of power points only, bigger amounts
+//  - ability box: one gadget or trait for sure, for a hero strong enough to use it
+// Also: whatever box it is, a new hero now shows first, before coins and power points.
+const BOX2={
+ skin:{n:'외형 상자',rolls:1,cost:350,col:['#4fe3c8','#127a78'],s:1.08,em:'skin',d:'아직 없는 외형 1개 확정 · 15% 확률로 하나 더'},
+ hero:{n:'영웅 상자',rolls:3,cost:750,col:['#ffd84a','#b07400'],s:1.16,em:'hero',d:'추첨 3회 · 새 영웅 확률 4배'},
+ power:{n:'파워 상자',rolls:6,cost:300,col:['#ff73d6','#8c1f9a'],s:1.06,em:'power',d:'파워 포인트만 6번 · 한 번에 20–45'},
+ abil:{n:'능력 상자',rolls:1,cost:500,col:['#7dff8a','#1c8a3a'],s:1.1,em:'abil',d:'가젯이나 특성 1개 확정 · 파워 포인트 2번'}};
+Object.assign(BOX,BOX2);
+const BOX_BASE=['normal','big','mega'],BOX_NEW=Object.keys(BOX2),BOX_ALL=BOX_BASE.concat(BOX_NEW);
+const HERO_X=4,SKIN_EXTRA=.15;
+
+// ---- save: counts for the new boxes (old saves simply start at 0) ----
+function boxInvFix(){const s=save;if(!s.inv||typeof s.inv!=='object')s.inv={};for(const t of BOX_ALL){const v=Math.floor(+s.inv[t]||0);s.inv[t]=v>0?v:0}}
+{const _tidy=saveTidy;saveTidy=function(){const r=_tidy.apply(this,arguments);try{boxInvFix()}catch(e){}return r}}
+boxInvFix();
+
+// ---- outfits a box can give: bought-with-coins outfits only (not mastery, pass or trophy outfits) ----
+function skinPool(){const out=[];for(const k of KEYS){if(!own(k))continue;const have=HS(k).skins||[];
+ for(const x of SKINS[k]||[])if(x.c>0&&!x.m&&!x.ps&&!x.tr&&!have.includes(x.id))out.push({k,x,w:x.c>=400?1:3})}return out}
+function skinRoll(taken){const P=skinPool().filter(q=>!taken.some(t=>t.k===q.k&&t.id===q.x.id));if(!P.length)return null;
+ let r=Math.random()*P.reduce((s,q)=>s+q.w,0);for(const q of P)if((r-=q.w)<=0)return q;return P[P.length-1]}
+function skinGive(k,id){const h=HS(k);h.skins=(h.skins||[]).filter(x=>x!==id).concat(id)}
+const skinName=(k,id)=>{const x=skinOf(k,id);return x?x.n:id};
+
+// ---- gadgets and traits a box can give ----
+function abilPool(){const out=[];for(const k of KEYS){if(!own(k))continue;const h=HS(k);
+ if(h.lv>=7&&!h.gad)out.push({t:'gad',k});if(h.lv>=7&&!h.g2&&typeof altG==='function'&&altG(k))out.push({t:'gad2',k});
+ if(h.lv>=9&&!h.sp)out.push({t:'sp',k});if(h.lv>=9&&!h.p2&&typeof altP==='function'&&altP(k))out.push({t:'sp2',k})}return out}
+function abilGive(q){const h=HS(q.k);if(q.t==='gad')h.gad=true;else if(q.t==='gad2')h.g2=true;else if(q.t==='sp')h.sp=true;else if(q.t==='sp2')h.p2=true}
+
+// power points: as in a normal box, only to owned heroes that still need them
+function ppRoll(pp,lo,hi){const el=KEYS.filter(k=>own(k)&&needPP(k)-(pp[k]||0)>0);if(!el.length)return false;const k=pick(el),n=Math.min(ri(lo,hi),needPP(k)-(pp[k]||0));pp[k]=(pp[k]||0)+n;return true}
+function newHero(){const k=rollHero();if(!k)return null;save.heroes[k]={lv:1,pp:0,tr:0,hi:0,gad:false,sp:false};if(typeof trNew==='function')try{trNew(k)}catch(e){}save.pity=0;return k}
+
+// ---- box order: a new hero first, then outfits, gadgets and traits, then coins and power points last ----
+const BOX_ORD={hero:0,skin:1,gad:2,gad2:2,sp:3,sp2:3,coins:4,tokens:5,pp:6};
+function boxOrder(items){return items.map((q,i)=>[q,i]).sort((a,b)=>((a[0].t in BOX_ORD?BOX_ORD[a[0].t]:7)-(b[0].t in BOX_ORD?BOX_ORD[b[0].t]:7))||a[1]-b[1]).map(x=>x[0])}
+
+function openBox2(type,fromInv){const B=BOX[type];if(fromInv){if(!(save.inv[type]>0))return;save.inv[type]--}if(save.st)save.st.boxes++;
+ let coins=0;const pp={},items=[];
+ if(type==='skin'){const got=[];const a=skinRoll(got);
+  if(a){got.push({k:a.k,id:a.x.id});if(Math.random()<SKIN_EXTRA){const b=skinRoll(got);if(b)got.push({k:b.k,id:b.x.id})}}
+  for(const g of got){skinGive(g.k,g.id);items.push({t:'skin',k:g.k,id:g.id})}
+  coins+=ri(20,40);if(!got.length)coins+=300}// every outfit already collected: coins instead
+ else if(type==='hero'){const hc=HCH.reduce((s,x)=>s+x[1],0)*HERO_X;
+  for(let i=0;i<B.rolls;i++){coins+=ri(14,30);if(!ppRoll(pp,12,30))coins+=ri(20,40);save.pity++;
+   if(Math.random()<hc||save.pity>=PITY){const k=newHero();if(k)items.push({t:'hero',k})}}
+  if(!items.length&&!rollHero())coins+=200}// nothing left to find
+ else if(type==='power'){for(let i=0;i<B.rolls;i++)if(!ppRoll(pp,20,45))coins+=ri(30,50);coins+=ri(10,20)}
+ else if(type==='abil'){const P=abilPool();
+  if(P.length){const q=pick(P);abilGive(q);items.push({t:q.t,k:q.k})}else{coins+=150;ppRoll(pp,40,80)}
+  for(let i=0;i<2;i++)if(!ppRoll(pp,12,30))coins+=ri(20,40);coins+=ri(14,30)}
+ save.coins+=coins;if(coins)items.push({t:'coins',n:coins});
+ for(const k in pp){HS(k).pp+=pp[k];items.push({t:'pp',k,n:pp[k]})}
+ store();startReveal(boxOrder(items),type)}
+
+{const _ob=openBox;openBox=function(type,fromInv){if(BOX2[type])return openBox2(type,fromInv);const r=_ob.apply(this,arguments);
+ if(BX&&Array.isArray(BX.items)&&BX.i<0)BX.items=boxOrder(BX.items);return r}}
+
+// ---- showing an outfit item ----
+{const _it=itemText;itemText=function(it){if(it&&it.t==='skin')return['새 외형!',skinName(it.k,it.id)];return _it(it)}}
+function drawSkinBadge(g,x,y,r){g.save();g.translate(x,y);g.lineJoin='round';g.strokeStyle='#1d1530';g.lineWidth=Math.max(2,r*.1);
+ const gr=g.createLinearGradient(0,-r,0,r);gr.addColorStop(0,'#9ff5e6');gr.addColorStop(1,'#16a39a');g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();
+ // a little coat hanger
+ g.strokeStyle='#ffffff';g.lineWidth=Math.max(1.6,r*.13);g.lineCap='round';g.beginPath();g.arc(0,-r*.35,r*.16,Math.PI*1.1,Math.PI*2.3);g.moveTo(0,-r*.18);g.lineTo(-r*.55,r*.3);g.lineTo(r*.55,r*.3);g.closePath();g.stroke();g.restore()}
+{const _di=drawItem;drawItem=function(it,x,y,s){if(it&&it.t==='skin'){const h=HEROES[it.k];headCircle(c,it.k,x,y,44*s,h?RAR[h.rar].c:'#4fe3c8',it.id);drawSkinBadge(c,x+34*s,y+30*s,17*s);return}return _di(it,x,y,s)}}
+{const _ni=nextItem;nextItem=function(){const r=_ni.apply(this,arguments);try{const it=BX&&BX.phase==='item'&&BX.items[BX.i];if(it&&it.t==='skin'){boxParts(40,['#4fe3c8','#ffffff','#ffe880'],W/2,H*.4);AU.play('upgrade')}}catch(e){}return r}}
+
+// ---- chest art: the new boxes get their own emblem on the lid ----
+function boxEmblem(g,em){g.lineWidth=2;g.strokeStyle='#1d1530';
+ if(em==='skin'){g.fillStyle='#fff';g.beginPath();g.moveTo(-11,6);g.lineTo(-11,-3);g.lineTo(-5,-8);g.quadraticCurveTo(0,-4,5,-8);g.lineTo(11,-3);g.lineTo(11,6);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#4fe3c8';g.beginPath();g.arc(0,0,2.4,0,7);g.fill()}
+ else if(em==='hero'){g.fillStyle='#fff';g.beginPath();g.arc(0,-4,5.5,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-9,9);g.quadraticCurveTo(-9,1,0,1);g.quadraticCurveTo(9,1,9,9);g.closePath();g.fill();g.stroke();}
+ else if(em==='power'){g.fillStyle='#fff';g.beginPath();g.moveTo(2,-11);g.lineTo(-7,2);g.lineTo(-1,2);g.lineTo(-3,11);g.lineTo(7,-2);g.lineTo(1,-2);g.closePath();g.fill();g.stroke()}
+ else if(em==='abil'){g.fillStyle='#fff';g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=a+Math.PI/8;g.lineTo(Math.cos(a)*10,Math.sin(a)*10);g.lineTo(Math.cos(b)*7,Math.sin(b)*7)}g.closePath();g.fill();g.stroke();
+  g.fillStyle='#3ddc84';g.beginPath();g.arc(0,0,3.5,0,7);g.fill();g.stroke()}}
+{const _dc=drawChest;drawChest=function(g,type,x,y,s,o={}){const B=BOX[type];if(!B||!B.em)return _dc.apply(this,arguments);const[c1,c2]=B.col;
+ g.save();g.translate(x,y);g.scale(s,s);if(o.rot)g.rotate(o.rot);g.lineJoin='round';g.strokeStyle='#1d1530';
+ g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,46,48,9,0,0,7);g.fill();
+ let gr=g.createLinearGradient(0,-6,0,42);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.lineWidth=3;rrp(g,-40,-6,80,48,8);g.fill();g.stroke();
+ g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.beginPath();g.moveTo(-36,12);g.lineTo(36,12);g.moveTo(-36,27);g.lineTo(36,27);g.stroke();
+ const band=B.em==='hero'?'#fff6c0':'#ffcf33';g.fillStyle=band;g.strokeStyle='#1d1530';g.lineWidth=2.5;for(const sx of[-31,23]){rrp(g,sx,-6,8,48,2);g.fill();g.stroke()}
+ const lid=o.lid||0;
+ if(lid>0){const gl=g.createRadialGradient(0,-8,2,0,-8,90);gl.addColorStop(0,`rgba(255,250,210,${lid})`);gl.addColorStop(1,'rgba(255,250,210,0)');g.fillStyle=gl;g.beginPath();g.arc(0,-8,90,0,7);g.fill()}
+ g.save();g.translate(0,-6-lid*34);g.rotate(-lid*.45);
+ gr=g.createLinearGradient(0,-32,0,0);gr.addColorStop(0,'#ffffff');gr.addColorStop(.18,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.lineWidth=3;
+ g.beginPath();g.moveTo(-42,2);g.lineTo(-42,-14);g.quadraticCurveTo(-42,-32,0,-32);g.quadraticCurveTo(42,-32,42,-14);g.lineTo(42,2);g.closePath();g.fill();g.stroke();
+ g.fillStyle=band;g.lineWidth=2.5;for(const sx of[-31,23]){g.beginPath();g.rect(sx,-29,8,31);g.fill();g.stroke()}
+ g.save();g.translate(0,-15);boxEmblem(g,B.em);g.restore();
+ g.restore();
+ g.fillStyle=band;g.lineWidth=2.5;g.strokeStyle='#1d1530';rrp(g,-9,-10,18,18,4);g.fill();g.stroke();g.fillStyle='#1d1530';g.beginPath();g.arc(0,-3,3,0,7);g.fill();g.fillRect(-1.5,-3,3,7);
+ if(o.glow){g.fillStyle=`rgba(255,255,255,${o.glow*.7})`;rrp(g,-42,-38,84,82,10);g.fill()}
+ g.restore()}}
+
+// ---- the box screen: basic boxes and special boxes, each with what it gives ----
+(function(){const st=document.createElement('style');st.textContent=`.bxh{font:400 20px var(--f);margin:12px 2px 6px;display:flex;align-items:center;gap:6px}.bc .bd{font-size:13px;opacity:.9;line-height:1.35}.bc.new{border-color:rgba(255,230,120,.55)}
+.bxk{display:inline-block;background:#ff4b6b;color:#fff;border-radius:8px;padding:0 6px;font-size:12px;margin-left:4px;vertical-align:middle}.bxp td,.bxp th{padding:3px 6px}`;document.head.appendChild(st)})();
+function boxCard(t){const B=BOX[t],n=save.inv[t]||0,neu=!!BOX2[t];
+ const d=neu?B.d:`보상 ${B.rolls}회 추첨`;let extra='';
+ if(t==='skin'){const left=skinPool().length;extra=left?` · 남은 외형 ${left}개`:' · 모든 외형을 모았어요 (코인 300으로 지급)'}
+ if(t==='abil'&&!abilPool().length)extra=' · 지금 받을 수 있는 능력이 없어요 (파워 7 이상 영웅 필요, 대신 코인과 파워 포인트)';
+ return`<div class="bc${neu?' new':''}"><canvas width="260" height="220" data-t="${t}"></canvas><b>${B.n}${neu?'<span class="bxk">NEW</span>':''}</b><small class="bd">${d}${extra} · 보유 ${n}개</small>
+  ${n?`<button class="btn grn sm" data-open="${t}">열기</button>`:''}<button class="btn sm" data-buy="${t}" ${save.tokens<B.cost?'disabled':''}>${ICO.token}${B.cost} 구매 후 열기</button></div>`}
+showBoxes=function(){const hcp=HCH.reduce((s,x)=>s+x[1],0);
+ openSheet(`${ICO.box}상자 <small class="muted">${ICO.token}${save.tokens}</small>`,`<h5 class="bxh">${ICO.box}기본 상자</h5><div class="boxes">${BOX_BASE.map(boxCard).join('')}</div>
+  <h5 class="bxh">${ICO.star}특별 상자</h5><div class="boxes">${BOX_NEW.map(boxCard).join('')}</div>
+  <div class="gauge">영웅 확정까지 <b>${Math.max(1,PITY-save.pity)}</b>회 추첨 남음<div class="ppbar"><i style="width:${Math.min(100,save.pity/PITY*100)}%"></i><span>${save.pity} / ${PITY}</span></div></div>
+  <p class="muted">새 영웅이 나오면 그 영웅부터 보여 주고, 코인과 파워 포인트는 그다음에 나와요. 토큰은 경기에서만 얻어요: 승리 30 · 무승부 20 · 패배 15 · MVP +10 · 최후의 생존은 순위별 30/20/12. 현금 결제는 없어요.</p>
+  <details><summary>기본 상자 추첨 1회당 확률</summary><table class="bxp"><tr><th>보상</th><td>확률</td></tr><tr><td>코인 14–30</td><td>100%</td></tr><tr><td>보유 영웅의 파워 포인트 12–30</td><td>100%</td></tr>
+  ${HCH.map(([r,p])=>`<tr><td><span class="rar" style="background:${RAR[r].c};margin:0">${RAR[r].n}</span> 영웅</td><td>${(p*100).toFixed(1)}%</td></tr>`).join('')}
+  <tr><td>가젯 (파워 7 이상 영웅)</td><td>${GADCH*100}%</td></tr><tr><td>특성 (파워 9 영웅)</td><td>${SPCH*100}%</td></tr><tr><td>영웅 없이 ${PITY}회 추첨 시</td><td>영웅 확정</td></tr></table></details>
+  <details><summary>특별 상자 확률</summary><table class="bxp"><tr><th>상자</th><td>보상</td></tr>
+  <tr><td>${BOX2.skin.n}</td><td>보유 영웅의 아직 없는 외형 1개 100% (150코인 외형이 400코인 외형보다 3배 잘 나와요) · 외형 1개 더 ${SKIN_EXTRA*100}% · 코인 20–40</td></tr>
+  <tr><td>${BOX2.hero.n}</td><td>추첨 3회, 회당 새 영웅 ${(hcp*HERO_X*100).toFixed(1)}% (기본 상자의 ${HERO_X}배) · 코인과 파워 포인트 · 영웅 확정 게이지도 함께 차요</td></tr>
+  <tr><td>${BOX2.power.n}</td><td>보유 영웅 파워 포인트 20–45를 6번 · 더 필요 없으면 코인</td></tr>
+  <tr><td>${BOX2.abil.n}</td><td>파워 7 이상 영웅의 가젯 또는 파워 9 영웅의 특성 1개 100% · 파워 포인트 12–30을 2번 · 코인</td></tr></table></details>`);
+ $('shB').querySelectorAll('canvas[data-t]').forEach(cn=>{drawChestTo(cn.getContext('2d'),cn.dataset.t)});
+ $('shB').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openBox(b.dataset.open,true));
+ $('shB').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const t=b.dataset.buy;if(save.tokens<BOX[t].cost)return;save.tokens-=BOX[t].cost;openBox(t,false)})};
+{const bb=$('bBoxes');if(bb)bb.onclick=()=>showBoxes()}
+
+// ---- admin panel: the new boxes can be added there too ----
+function boxAdminRows(){const B=$('shB'),row=B&&B.querySelector('[data-box]');if(!row||B.querySelector('[data-box2]'))return;
+ const qr=row.closest('.qr');if(!qr)return;const d=document.createElement('div');d.className='qr';
+ d.innerHTML=`<div><b>${ICO.box}특별 상자</b><small class="muted">${BOX_NEW.map(t=>`${BOX[t].n} ${save.inv[t]||0}`).join(' · ')}</small></div><span class="rw">${BOX_NEW.map(t=>`<button class="btn sm" data-box2="${t}:1">${BOX[t].n} +1</button><button class="btn sm" data-box2="${t}:10">+10</button>`).join('')}</span>`;
+ qr.parentNode.insertBefore(d,qr.nextSibling);
+ d.querySelectorAll('[data-box2]').forEach(e=>e.onclick=()=>{AU.play('click');const[t,v]=e.dataset.box2.split(':');save.inv[t]=(save.inv[t]||0)+ +v;const sc=B.scrollTop;store();showSecret();$('shB').scrollTop=sc;if(typeof rwLobby==='function')rwLobby()})}
+// the admin sheet is drawn by openSheet (also right after the password, which skips the showSecret wrappers)
+{const _os=openSheet;openSheet=function(){const r=_os.apply(this,arguments);try{boxAdminRows()}catch(e){}return r}}
 
 </script>
 </body>
