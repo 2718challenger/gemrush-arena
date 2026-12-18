@@ -1534,7 +1534,7 @@ const s2w=p=>({x:(p.x-W/2)/SC+cam.x,y:(p.y-H/2)/SC+cam.y});
 function stepFx(dt){for(let i=G.lights.length-1;i>=0;i--){const l=G.lights[i];l.t+=dt;if(l.t>=l.life)G.lights.splice(i,1)}const kd=Math.pow(.0005,dt);G.kx*=kd;G.ky*=kd;for(let i=G.fx.length-1;i>=0;i--){const f=G.fx[i];f.t+=dt;if(f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='p'){f.vx*=Math.pow(.02,dt);f.vy*=Math.pow(.02,dt)}}else if(f.vy!=null)f.y+=f.vy*dt;if(f.t>=f.life)G.fx.splice(i,1)}
  for(let i=G.txt.length-1;i>=0;i--){const t=G.txt[i];t.t+=dt;t.y-=34*dt;if(t.t>.9)G.txt.splice(i,1)}}
 function slide(list,dt){for(const g of list){if(g.vx||g.vy){if(!moveEnt(g,g.vx*dt,g.vy*dt)){g.vx*=-.5;g.vy*=-.5}g.vx*=Math.pow(.03,dt);g.vy*=Math.pow(.03,dt);if(Math.hypot(g.vx,g.vy)<8)g.vx=g.vy=0}}}
-function update(dt){if(G.hs>0)G.hs-=dt;now+=dt;G.shake=Math.max(0,G.shake-dt);stepFx(dt);
+function update(dt){if(G.hs>0)G.hs-=dt;now+=dt;G.shake=Math.max(0,G.shake-dt*1.6);stepFx(dt);
  if(G.phase==='ready'){G.phaseT-=dt;const n=Math.ceil(G.phaseT);if(G.phaseT<=3&&n<G.lastTick&&n>0){G.lastTick=n;AU.play('tick')}if(G.phaseT<=0){G.phase='play';AU.play('go');for(const b of G.b)b.shield=now+1.5}updCam(Math.min(1,dt*6));return}
  if(G.phase==='roundEnd'){G.phaseT-=dt;if(G.phaseT<=0){if(G.mode==='duel')finish(G.wins[0]>G.wins[1]?'win':G.wins[1]>G.wins[0]?'lose':'draw');else if(G.wins[0]>=2||G.wins[1]>=2)finish(G.wins[0]>=2?'win':'lose');else if(G.round>=5)finish(G.wins[0]>G.wins[1]?'win':G.wins[1]>G.wins[0]?'lose':'draw');else{G.round++;startRound(false)}}updCam(Math.min(1,dt*6));return}
  if(G.phase==='over'){G.phaseT-=dt;updCam(Math.min(1,dt*4));if(G.phaseT<=0&&state==='play'){state='end';const g0=G,se=()=>{if(state==='end'&&G===g0)showEnd()};if(typeof trans==='function')trans(se);else se()}return}
@@ -3546,7 +3546,7 @@ const WSH=mk(T+28,T+28,g=>{g.shadowColor='rgba(12,6,28,.42)';g.shadowBlur=18;g.s
 
 // ================= WORLD =================
 function render(){c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=TH.bg;c.fillRect(0,0,W,H);if(!G)return;
- const P=G.P,rt=performance.now()/1000,sh=G.shake>0?G.shake*18:0,ox=(Math.sin(rt*61)+Math.sin(rt*23)*.45)*sh+G.kx,oy=(Math.cos(rt*57)+Math.cos(rt*29)*.45)*sh+G.ky;const S=sprites(MAP.th);
+ const P=G.P,rt=performance.now()/1000,sh=G.shake>0?Math.min(G.shake,.35)*9:0,ox=(Math.sin(rt*61)+Math.sin(rt*23)*.45)*sh+G.kx*.5,oy=(Math.cos(rt*57)+Math.cos(rt*29)*.45)*sh+G.ky*.5;const S=sprites(MAP.th);
  c.setTransform(DPR*SC,0,0,DPR*SC,DPR*(W/2-cam.x*SC+ox),DPR*(H/2-cam.y*SC+oy));
  c.drawImage(groundCv,-GM,-GM,MW+2*GM,MH+2*GM);
  if(!(typeof hdWater==='function'&&hdWater()))for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x]==='W'){const X=x*T,Y=y*T;const gr=c.createLinearGradient(0,Y,0,Y+T);gr.addColorStop(0,TH.water[0]);gr.addColorStop(1,TH.water[1]);c.fillStyle=gr;c.fillRect(X,Y,T,T);
@@ -5952,7 +5952,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.18b';
+const GR_VER='12.18c';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
