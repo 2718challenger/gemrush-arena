@@ -2413,9 +2413,9 @@ function h4Bodies(dt,leaps){const host=h4Host();
   if(b.dead){b.h4dh=null;b.h4mv0=0;b.h4def=null;continue}
   if(b.k==='bakwi'){if(b.moving&&Math.hypot(b.vx,b.vy)>40){if(!b.h4mv0)b.h4mv0=now}else b.h4mv0=0}
   const D=b.h4dh;if(!D)continue;
-  if(b.dash){for(const o of G.b){if(o.dead||o.leap||o.team===b.team||D.hit.has(o)||dist(o,b)>o.r*fairK(o,b)+b.r+10)continue;D.hit.add(o);if(host)hurt(o,D.dmg,b,0);if(o.dead)continue;
+  if(b.dash){for(const o of G.b){if(o.dead||o.leap||o.team===b.team||D.hit.has(o)||dist(o,b)>o.r*fairK(o,b)+b.r+10)continue;D.hit.add(o);if(host)hurt(o,D.dmg,b,0);if(!b.dash)break;if(o.dead)continue;
     knock(o,b.x-b.dash.vx*20,b.y-b.dash.vy*20,50);burst(o.x,o.y-10,D.kind==='grind'?'#3ae0c8':'#ff9a3c',12,240,5);if(D.kind==='grind'&&b.hasSP&&!o.obj)applyBurn(o,b)}
-   if(Math.random()<dt*30)fx({k:'p',x:b.x,y:b.y+8,vx:-b.dash.vx*120+rnd(-40,40),vy:-b.dash.vy*120+rnd(-40,40),life:.3,col:D.kind==='grind'?'#3ae0c8':'#ff9a3c',r:4})}
+   if(b.dash&&Math.random()<dt*30)fx({k:'p',x:b.x,y:b.y+8,vx:-b.dash.vx*120+rnd(-40,40),vy:-b.dash.vy*120+rnd(-40,40),life:.3,col:D.kind==='grind'?'#3ae0c8':'#ff9a3c',r:4})}
   else{b.h4dh=null;
    if(D.kind==='grind')b.spdUp=Math.max(b.spdUp||0,now+2);
    if(D.kind==='cannon'){const r=1.5*T*(b.hasSP?1.5:1);fx({k:'ring',x:b.x,y:b.y,r,life:.4,col:'255,154,60'});burst(b.x,b.y,'#ff9a3c',20,300,6);light(b.x,b.y,r*2,'#ff9a3c',.4);AU.play('boom',b.x,b.y);
@@ -5952,7 +5952,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.17k';
+const GR_VER='12.18a';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -10350,6 +10350,12 @@ p2pInjectUI();netUI();
 </script>
 <script src="firebase-config.js"></script>
 <script>
+// room server address for the 4-digit room codes (same public address as the GitHub Pages copy's firebase-config.js).
+// Used only outside the Claude page, where the game can link phones directly.
+if(!window.GR_FIREBASE)window.GR_FIREBASE={databaseURL:'https://gemrush-a-default-rtdb.asia-southeast1.firebasedatabase.app'};
+
+</script>
+<script>
 'use strict';
 // Room codes over Firebase (GitHub Pages build only).
 // Firebase Realtime Database is used only to swap the two connection codes of a direct link (p2p.js), through its REST API.
@@ -11351,6 +11357,171 @@ if(typeof altGadgetBot==='function'){const _vlAlt=altGadgetBot;altGadgetBot=func
 
 // ---------- 9. words in the help ----------
 window.VLATE={NEWG,NEWP,NEWSP,count:()=>({g:Object.keys(VG).length,p:Object.keys(VP).length,sp:Object.keys(SPK).length})};
+})();
+
+</script>
+<script>
+'use strict';
+// 12.18a balance: sniper position toned down (slower shots, less damage, less health); other changes from 12.18a bot games below
+const BAL18={sn:{bspd:.85,dmg:.84,sup:.88,hp:.88},adj:{
+ // from 1,160 bot games on 12.18a (all at power 11 with overdrive): pull the clear outliers toward the middle
+ bueong:{hp:.95,dmg:.95},kkachi:{hp:.96,dmg:.96},saebyeok:{hp:.96,dmg:.96},bora:{hp:.96,dmg:.96},
+ pangpang:{hp:.9,dmg:.9},onggi:{hp:.92,dmg:.92},poseul:{hp:.89,dmg:.89},mist:{hp:.93,dmg:.93},nuri:{hp:.93,dmg:.93},jaeju:{hp:.96,dmg:.96},
+ yeoul:{hp:1.08,dmg:1.08},salgeum:{hp:1.08,dmg:1.08},narae:{hp:1.07,dmg:1.07},raon:{hp:1.06,dmg:1.06},grani:{hp:1.06,dmg:1.06},
+ piri:{hp:1.05,dmg:1.05},yosul:{hp:1.09,dmg:1.09},nyx:{hp:1.05,dmg:1.05},
+ // second check (1,400 more games): still off in both runs
+ daon:{hp:1.14,dmg:1.14},garam:{hp:1.05,dmg:1.05},bangul:{hp:.9,dmg:.9},hangyeol:{hp:.95,dmg:.95},noeul:{hp:1.06,dmg:1.06},
+ // third check (2,560 more games)
+ galpi:{hp:.93,dmg:.93},chadol:{hp:.93,dmg:.93},ruk:{hp:1.08,dmg:1.08},kkumul:{hp:1.06,dmg:1.06},jangsa:{hp:1.06,dmg:1.06},gaon:{hp:1.06,dmg:1.06}}};
+(function(){const r10=x=>Math.max(10,Math.round(x/10)*10);
+ const P=(typeof POS!=='undefined')&&POS.find(p=>p.k==='sniper');
+ if(P)for(const k of P.h){const h=HEROES[k];if(!h)continue;h.bspd=Math.round(h.bspd*BAL18.sn.bspd);h.dmg=r10(h.dmg*BAL18.sn.dmg);if(h.supDmg)h.supDmg=r10(h.supDmg*BAL18.sn.sup);h.hp=r10(h.hp*BAL18.sn.hp)}
+ for(const[k,a]of Object.entries(BAL18.adj)){const h=HEROES[k];if(!h)continue;if(a.hp)h.hp=r10(h.hp*a.hp);if(a.dmg)h.dmg=r10(h.dmg*a.dmg)}
+})();
+
+</script>
+<script>
+'use strict';
+// 12.18a: in bush, only enemy heroes nearby reveal you (minions, towers and cores no longer do)
+(function(){const _v=visibleTo;
+ visibleTo=function(e,team){const r=_v(e,team);if(!r||!e||e.team===team||e.boss||e.lm||e.obj||!inBush(e))return r;
+  if(now<(e.reveal||0)||now-(e.lastAtk||-9)<.9||now-(e.lastHurt||-9)<.5)return true;
+  return G.b.some(o=>o.team===team&&!o.dead&&!o.lm&&!o.obj&&dist(o,e)<2.3*T)}})();
+// 12.18a: siege bots that back away from an enemy tower now keep backing off for a moment and only turn back
+// once clearly outside its reach (before, they flipped in and out at the edge every frame and looked twitchy)
+if(typeof sgDive==='function'){sgDive=function(b,mv){if(b.hp>b.max*.55&&!(now<(b.sgDvT||0)))return mv;
+ for(const s of G.b){if(!s.sgS||s.dead||s.team===b.team)continue;const R=s.h.range*T+T*.5,d=dist(b,s),hold=now<(b.sgDvT||0)&&b.sgDvS===s;
+  if((d<R||hold&&d<R+T*1.2)&&!sgEscort(s,b.team)){if(!hold||now>(b.sgDvT||0)-.3){b.sgDvT=now+.7;b.sgDvS=s}const l=d||1;return{x:(b.x-s.x)/l,y:(b.y-s.y)/l}}}
+ return mv}}
+
+</script>
+<script>
+'use strict';
+// ================= OVERDRIVE BOOST (12.18a) =================
+// Every hero gets the same general boost on top of its own overdrive while it is on:
+// move +12%, damage dealt +15%, attack speed +50% (shot gap x0.66), reload +60%.
+// Loaded after overdrive.js and the other fire/update wraps.
+const ODB={spd:1.12,out:1.15,gap:.66,rld:.6};
+const odbOn=e=>!!e&&now<(e.odT||0);
+(function(){
+ const _s=odSpd,_o=odOut,_d=odDesc;
+ odSpd=function(b){return _s(b)*ODB.spd};
+ odOut=function(src,t){return _o(src,t)*ODB.out};
+ odDesc=function(k){return _d(k)+` <br><span style="color:#e0b0ff">+ 모든 영웅 공통: 이동 +12% · 피해 +15% · 공격 속도 +50% · 재장전 +60%</span>`};
+ // faster attacks: the shot gap is shorter while overdrive is on
+ const _f=fire;
+ fire=function(e,ang,d){
+  if(odbOn(e)&&!(G.ball&&G.ball.c===e)){const gap=now-e.lastShot;
+   if(gap<SHOTGAP&&gap>=SHOTGAP*ODB.gap){const old=e.lastShot;e.lastShot=now-SHOTGAP;const ok=_f(e,ang,d);if(!ok&&e.lastShot===now-SHOTGAP)e.lastShot=old;return ok}}
+  return _f(e,ang,d)};
+ // faster reload + a light speed trail
+ const _u=update;
+ update=function(dt){_u(dt);if(!G||!G.b||G.phase!=='play'||typeof state!=='undefined'&&state!=='play')return;
+  for(const b of G.b){if(b.dead||b.obj||!odbOn(b))continue;
+   if(b.ammo<3&&!(now<(b.h2stop||0))&&b.h&&b.h.reload)b.ammo=Math.min(3,b.ammo+ODB.rld*dt/(b.h.reload*RLD));
+   if(b.buf&&now<=b.buf.until&&b.ammo>=1&&now-b.lastShot>=SHOTGAP*ODB.gap){const q=b.buf;b.buf=null;fire(b,q.ang,q.d)}
+   if(b.moving&&Math.random()<dt*(VFX.lo?5:10))fx({k:'p',x:b.x+rnd(-b.r*.6,b.r*.6),y:b.y+rnd(-8,10),vx:0,vy:0,life:.28,col:'#c99bff',r:3})}};
+ // tell the player what got stronger when it starts
+ const _st=odStart;
+ odStart=function(e){_st(e);if(e===G.P)popText(e.x,e.y-38,'이속 · 공격 · 장전 UP','#f0d8ff')};
+})();
+
+</script>
+<script>
+'use strict';
+// ================= FRIEND ROOM, TIDY + MATCH AFTER MATCH (12.18a) =================
+// The friends panel shows only: my name, 방 만들기, 코드 4자리 + 참가. The code-exchange box (copy/send codes),
+// the open-room list and the "who has the game open" line are hidden on every build.
+// After a match in a room the host's end screen offers 다음 판 (everyone in the room goes straight in, same room);
+// friends see that the room is kept and can go change their hero meanwhile.
+{const st=document.createElement('style');st.textContent=`#p2pBox,#p2pMore,#netRooms,#netW,#netD{display:none!important}
+#end .roomNote{margin:6px 0 0;font-size:14px;color:#ffe08a;text-align:center}`;document.head.appendChild(st)}
+var ROOM_HINT='방장이 방을 만들면 4자리 코드가 나와요. 친구는 그 코드를 넣고 참가하면 돼요. 한 판이 끝나도 방은 그대로라서 방장이 다음 판을 누르면 바로 이어서 해요. 빈 자리는 봇이 채워요. 친선전이라 모두 모든 영웅을 파워 11로 쓰고, 트로피는 그대로예요.';
+if(typeof FB_HINT!=='undefined')FB_HINT=ROOM_HINT;
+{const _ui=netUI;netUI=function(){_ui();const pn=$('netP');if(!pn)return;
+ const hints=pn.querySelectorAll('.body > p.hint'),last=hints[hints.length-1];
+ if(last&&!/^net[DWS]$/.test(last.id)&&last.dataset.rm!=='1'){last.dataset.rm='1';last.textContent=ROOM_HINT+' (게임 버전 '+GR_VER+')'}
+ const go=$('netGo');if(go&&NET.on&&NET.host&&!go.disabled&&NET.played)go.textContent='다음 판 시작'}}
+function roomEnd(){const ag=$('again'),lb=$('lobbyBtn'),end=$('end');if(!ag||!lb||!end)return;let nt=end.querySelector('.roomNote');
+ const inRoom=NET.on&&G&&G.net;
+ if(!inRoom){ag.textContent='다시 하기';ag.hidden=false;lb.textContent='로비';if(nt)nt.remove();return}
+ NET.played=1;if(!nt){nt=document.createElement('p');nt.className='roomNote';end.querySelector('.end-btns').before(nt)}
+ if(NET.host){ag.hidden=false;ag.textContent=`다음 판 (${netCount()}명)`;lb.textContent='방 대기실';nt.textContent=`방 ${NET.code} 그대로예요. 다음 판을 누르면 모두 바로 들어가요.`}
+ else{ag.hidden=true;lb.textContent='영웅 바꾸기';nt.textContent=`방 ${NET.code} 그대로예요. 방장이 다음 판을 누르면 바로 함께 들어가요.`}}
+{const _se=showEnd;showEnd=function(){const r=_se.apply(this,arguments);try{roomEnd()}catch(e){console.warn(e)}return r}}
+// friend: 영웅 바꾸기 / Enter keeps the room and opens the lobby (hero list there); host: 방 대기실 keeps the room too
+{const _lb=$('lobbyBtn').onclick;$('lobbyBtn').onclick=function(){const r=_lb.apply(this,arguments);if(NET.on){setTimeout(()=>{try{const p=$('netP');if(p){p.hidden=false;p.classList.remove('min');netUI()}}catch(e){}},400)}return r}}
+{const _lv=netLeave;netLeave=function(){NET.played=0;return _lv.apply(this,arguments)}}
+// ---------- start-cancel button: bottom-left in portrait (landscape unchanged) ----------
+// Portrait: the idle move-stick ring sits in the bottom-left corner and every other button is on the right,
+// so the button goes just above that ring on the left; a touch on the button never starts the move stick.
+{const st=document.createElement('style');st.textContent=`@media (orientation:portrait){
+html body #cxlB{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 172px);transform:none;min-height:46px;padding:6px 18px 6px 10px;font-size:19px}
+html body #cxlB:active{transform:translateY(3px)}}`;document.head.appendChild(st)}
+
+</script>
+<script>
+'use strict';
+// 12.18a: set your in-game ID in the settings window; used in solo matches and in friend rooms
+const nickClean=s=>String(s||'').replace(/[<>&"'`\\\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,8);
+(function(){
+ const st=document.createElement('style');st.textContent=`#nickRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#nickRow input{flex:1;min-width:110px;max-width:170px;font:inherit;font-size:16px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);color:#fff}#nickRow button{font:inherit;font-size:14px;padding:7px 12px;border-radius:10px;border:0;background:linear-gradient(#ffd75a,#f0a92b);color:#2a1a05;cursor:pointer}`;document.head.appendChild(st);
+ function addNickRow(){const P=document.getElementById('setP');if(!P)return;let r=document.getElementById('nickRow');
+  if(!r){r=document.createElement('div');r.className='sr';r.id='nickRow';
+   const s=document.createElement('span');s.textContent='내 아이디';
+   const i=document.createElement('input');i.id='nickIn';i.maxLength=8;i.placeholder='최대 8자';i.autocomplete='off';i.setAttribute('aria-label','내 아이디');
+   const b=document.createElement('button');b.id='nickOk';b.textContent='저장';
+   const go=()=>{const n=nickClean(i.value);if(!n){toast('아이디를 1~8자로 적어 주세요');return}save.nick=n;i.value=n;store();const nn=document.getElementById('netN');if(nn)nn.value=n;try{AU.play('click')}catch(_){}toast(`아이디를 '${n}'(으)로 바꿨어요`)};
+   b.onclick=e=>{e.stopPropagation();go()};
+   i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go()});i.addEventListener('keyup',e=>e.stopPropagation());
+   r.append(s,i,b);const adm=document.getElementById('admRow');if(adm)P.insertBefore(r,adm);else P.appendChild(r)}
+  const i=document.getElementById('nickIn');if(i&&document.activeElement!==i)i.value=save.nick||''}
+ try{addNickRow()}catch(_){}
+ try{const sb=document.getElementById('setB');if(sb)sb.addEventListener('click',()=>{try{addNickRow();const P=document.getElementById('setP'),r=document.getElementById('nickRow'),a=document.getElementById('admRow');if(P&&r&&a&&r.nextSibling!==a)P.insertBefore(r,a)}catch(_){}})}catch(_){}
+ const _sm=startMatch;startMatch=function(){const r=_sm.apply(this,arguments);try{if(G&&G.P&&!G.net){const n=nickClean(save.nick);if(n)G.P.name=n}}catch(_){}return r};
+ const _nn=netName;netName=function(){const n=_nn();return nickClean(n)||n};
+})();
+// 12.18a: on the hero screens the chosen hero gently bobs up and down, like the hero in the lobby (CSS only, no extra drawing)
+{const st=document.createElement('style');st.textContent=`@keyframes heroBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#shB canvas.big{animation:heroBob 3.1s ease-in-out infinite;will-change:transform}
+#shB .hc.sel canvas{animation:heroBob 3.1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#shB canvas.big,#shB .hc.sel canvas{animation:none}}`;document.head.appendChild(st)}
+
+</script>
+<script>
+'use strict';
+// 12.18a friendly matches (friend rooms): while you are in a room, every hero is open at power 11 with both gadgets,
+// both traits, overdrive and all gear, for everyone. Your real save is never changed: it is kept aside and is what
+// gets written to storage (save.toJSON), and room matches give no trophies or tokens.
+const FR18={on:false,real:null,realSel:null};
+function fairEntry(r){r=r||{};const gk=Object.keys(GEAR);
+ return Object.assign({},r,{lv:MAXLV,pp:0,gad:true,sp:true,g2:true,p2:true,od:true,gs:r.gs|0,ps:r.ps|0,gear:gk.slice(),geq:(r.geq&&r.geq.length?r.geq:gk.slice(0,2)).slice(0,2),tr:r.tr|0,hi:r.hi|0})}
+function fairEnter(){if(FR18.on)return;FR18.on=true;FR18.real=save.heroes;FR18.realSel=save.sel;const v={};for(const k of KEYS)v[k]=fairEntry(FR18.real[k]);save.heroes=v;
+ Object.defineProperty(save,'toJSON',{configurable:true,enumerable:false,value:function(){const o=Object.assign({},this);o.heroes=FR18.real;o.sel=FR18.real[this.sel]?this.sel:FR18.realSel;return o}})}
+function fairExit(){if(!FR18.on)return;for(const k of KEYS){const r=FR18.real[k],f=save.heroes[k];if(r&&f){r.skin=f.skin||r.skin||null;r.gs=f.gs|0;r.ps=f.ps|0;if(f.geq&&f.geq.every(g=>(r.gear||[]).includes(g)))r.geq=f.geq.slice()}}
+ save.heroes=FR18.real;delete save.toJSON;FR18.on=false;if(!save.heroes[save.sel])save.sel=FR18.realSel&&save.heroes[FR18.realSel]?FR18.realSel:KEYS.find(own);
+ if(Array.isArray(save.duel3))save.duel3=save.duel3.filter(own);FR18.real=null;store()}
+const fairRoom=()=>typeof NET!=='undefined'&&!!NET.on;
+function fairSync(inLobby){try{if(fairRoom()){if(!FR18.on){fairEnter();if(!inLobby&&state==='lobby')lobby()}}else if(FR18.on&&(inLobby||state!=='play'&&state!=='end')){fairExit();if(!inLobby&&state==='lobby')lobby()}}catch(e){}}
+setInterval(fairSync,300);
+(function(){
+ // the loadout a friend sends and the host's own hero both read the fair view as soon as a room is open
+ const _lb=lobby;lobby=function(){fairSync(true);return _lb.apply(this,arguments)};
+ const _nl=netLeave;netLeave=function(){const r=_nl.apply(this,arguments);fairSync();return r};
+ const _lo=netLo;netLo=function(){fairSync();return _lo()};
+ const _nhs=netHostStart;netHostStart=function(){fairSync();const r=_nhs.apply(this,arguments);
+  // bots in a friendly match get the same power 11 kit as the players
+  try{if(FR18.on&&G&&G.net)for(const b of G.b){if(!b.ai||b.hum||b.boss||b.obj||b.lm||b.minion)continue;b.lv=MAXLV;b.hasGad=true;b.hasSP=true;stats(b);botLoadout(b);b.hasGad=true;b.hasSP=true;b.hasOD=true;stats(b);finishLoadout(b);b.hp=b.max}}catch(e){}
+  return r};
+ // room matches: the result screen shows the outcome but trophies, tokens and quest progress stay as they were
+ const _fin=finish;finish=function(r){if(!(G&&G.net&&FR18.on))return _fin(r);
+  const snap=JSON.parse(JSON.stringify(save));const res=_fin(r);
+  try{for(const k of Object.keys(save))if(k!=='heroes'&&k!=='sel'&&!(k in snap))delete save[k];for(const[k,v]of Object.entries(snap))if(k!=='heroes'&&k!=='sel')save[k]=v;
+   if(G.phase==='over'){G.delta=0;G.tok=0;G.rw=['친선전 · 트로피·토큰 없음']}store()}catch(e){}return res};
+ // boxes, shop, rewards and the trophy road wait until you leave the room (they work on your real save)
+ const block=n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){if(FR18.on){toast('친구 방에서 나오면 쓸 수 있어요 (친선전은 모든 영웅이 파워 11로 열려 있어요)');return}return f.apply(this,arguments)}};
+ for(const n of['showBoxes','showShop','showRoad','showRewards','openBox','showSecret'])block(n);
+ for(const[id,n]of[['bRoad','showRoad'],['bRoadTop','showRoad'],['bShop','showShop'],['gemPill','showShop'],['bBoxes','showBoxes']]){const el=document.getElementById(id);if(el)el.onclick=()=>window[n]()}
 })();
 
 </script>
