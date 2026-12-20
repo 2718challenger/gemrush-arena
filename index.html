@@ -5952,7 +5952,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.18c';
+const GR_VER='12.20a';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -11895,6 +11895,296 @@ if(typeof vfxTexts==='function'){vfxTexts=function(){c.textAlign='center';c.text
  c.textBaseline='alphabetic'}}
 // a map that is already loaded (menu preview) gets the new floor too
 try{if(typeof MAP!=='undefined'&&MAP&&groundCv){gQS();renderGround()}}catch(e){}
+
+</script>
+<script>
+'use strict';
+// ================= 성장 카드 (12.20a): get stronger step by step inside one match =================
+// At set moments in a match (the start, then every so often; in 녹아웃 at the start of each round) every hero is
+// offered three growth cards of one tier (새싹 / 꽃 / 별) and keeps one. Cards stack for the rest of the match.
+// The host (or the solo game) decides everything; friends only see the offer and send their pick.
+// Bots pick by what suits their hero. Nobody waits: play goes on, and after 15 s the best card is taken for you.
+// Loaded last (after hd18.js).
+const GW={win:15,tiers:[{n:'새싹',col:'#7fe07a',dk:'#2f7a3a'},{n:'꽃',col:'#ff8fcf',dk:'#8a2f66'},{n:'별',col:'#ffd84a',dk:'#8a6a10'}]};
+// id, tier, name, description, effects, needs ('gad' gadget, 'od' overdrive, 'resp' respawn modes, 'last' no-respawn modes), icon
+const GWC=[
+ ['a',0,'반짝 젬날','공격 피해 +9%',{dmg:.09},'','gem'],
+ ['b',0,'두꺼운 외투','최대 체력 +13%',{hp:.13},'','coat'],
+ ['c',0,'바람 신발','이동 속도 +6%',{spd:.06},'','boot'],
+ ['d',0,'재빠른 손','재장전 +11%',{rld:.11},'','reload'],
+ ['e',0,'조약돌 방패','받는 피해 -7%',{def:.07},'','shield'],
+ ['f',0,'번개 씨앗','슈퍼 충전 +22%',{sup:.22},'','bolt'],
+ ['g',0,'풀잎 숨결','체력 회복이 더 빨리 시작되고 회복량 +100%',{rgn:1},'','leaf'],
+ ['h',0,'가젯 주머니','가젯 1회 추가 · 가젯 대기 -20%',{gad:1,gcd:.2},'gad','bag'],
+ ['i',0,'코앞 사냥꾼','3칸 안의 적에게 피해 +14%',{close:.14},'','fist'],
+ ['j',0,'먼 눈','6칸보다 먼 적에게 피해 +12%',{far:.12},'','eye'],
+ ['k',0,'마무리 손길','체력 40% 이하인 적에게 피해 +18%',{exe:.18},'','moon'],
+ ['l',0,'빠른 귀환','부활 대기 -45%',{resp:.45},'resp','loop'],
+ ['m',1,'꽃잎 흡수','준 피해의 8%만큼 체력 회복',{ls:.08},'','petal'],
+ ['n',1,'가시 덤불','3칸 안에서 받은 피해의 30%를 되돌려 줌',{thorn:.3},'','thorn'],
+ ['o',1,'전리품','적 영웅을 쓰러뜨리면 탄 가득 + 체력 20% 회복',{kill:.2},'','chest'],
+ ['p',1,'위기의 발놀림','체력이 절반 이하일 때 이동 +16%',{low:.16},'','feet'],
+ ['q',1,'선제 공격','체력이 가득 찬 적에게 피해 +30%',{first:.3},'','arrow'],
+ ['r',1,'불씨 탄','맞힌 적에게 불을 붙임 (같은 적에게 2초마다)',{burn:1},'','flame'],
+ ['s',1,'서리 탄','맞힌 적을 0.8초 느리게 (같은 적에게 2.5초마다)',{frost:1},'','snow'],
+ ['t',1,'보랏빛 엔진','오버드라이브 충전 +60%',{od:.6},'od','gear'],
+ ['u',1,'고른 성장','피해 +5% · 체력 +6% · 이동 +3% · 재장전 +6%',{dmg:.05,hp:.06,spd:.03,rld:.06},'','scale'],
+ ['v',1,'과충전','슈퍼 충전 +25% · 슈퍼를 쓰면 1.5초 동안 빨라짐',{sup:.25,supSpd:1},'','battery'],
+ ['w',1,'철벽','받는 피해 -14% · 이동 -4%',{def:.14,spd:-.04},'','wall'],
+ ['x',1,'성난 기세','피해 +20% · 받는 피해 +8%',{dmg:.2,def:-.08},'','fire2'],
+ ['y',2,'별빛 심장','최대 체력 +24% · 회복량 +60%',{hp:.24,rgn:.6},'','heart'],
+ ['z',2,'별똥 탄','공격 피해 +18%',{dmg:.18},'','star'],
+ ['A',2,'은하 보호막','체력이 30% 아래로 떨어지면 1.2초 동안 보호막 (25초마다)',{shLow:1},'','bubble'],
+ ['B',2,'연쇄 폭발','적 영웅을 쓰러뜨린 자리에서 폭발이 일어남',{boom:1},'','boom'],
+ ['C',2,'시간 가속','재장전 +25% · 슈퍼 충전 +25% · 가젯 대기 -35%',{rld:.25,sup:.25,gcd:.35},'','clock'],
+ ['D',2,'혜성 걸음','이동 +10% · 쓰러뜨리면 2.5초 동안 빨라짐',{spd:.1,killSpd:1},'','comet'],
+ ['E',2,'생명의 나무','준 피해의 12%만큼 회복 · 받는 피해 -6%',{ls:.12,def:.06},'','tree'],
+ ['F',2,'두 번째 심장','한 판에 한 번, 쓰러질 때 체력 40%로 버팀',{rev:1},'last','heart2'],
+ ['G',2,'사냥꾼의 별','체력 40% 이하인 적에게 피해 +25% · 쓰러뜨리면 탄 가득',{exe:.25,killAmmo:1},'','target']];
+const GWI={by:{},rep:0,th:0,sent:'',ui:null,key:'',tm:-1,list:0,icons:new Map(),seen:false};
+for(const c of GWC)GWI.by[c[0]]={id:c[0],t:c[1],n:c[2],d:c[3],e:c[4],need:c[5],ic:c[6]};
+const gwCard=id=>GWI.by[id];
+const gwCl=()=>!!(G&&G.net&&typeof NET!=='undefined'&&NET.cl);
+const gwOk=b=>!!b&&!b.obj&&!b.minion&&!b.boss&&!b.lm&&!(b.h&&(b.h.mon||b.h.boss));
+function gwSched(mode){if(mode==='ko')return'round';return{sd:[0,40,90],duel:[0,40,85],siege:[0,55,115,175],boss:[0,55,110],hunt:[0,40,80]}[mode]||[0,50,100]}
+// tier for the n-th offer: early ones are small, later ones bigger
+function gwTier(n){const r=Math.random();if(n<=0)return r<.75?0:1;if(n===1)return r<.15?0:r<.8?1:2;if(n===2)return r<.5?1:2;return r<.35?1:2}
+function gwFits(b,cd){const n=cd.need;if(n==='gad')return!!b.hasGad;if(n==='od')return!!b.hasOD;if(n==='resp')return RESPAWN(G.mode);if(n==='last')return!RESPAWN(G.mode);return true}
+function gwState(b){return b.gw||(b.gw={c:[],o:null,ot:0,bt:0,w:-1,rr:1,tier:0,shT:0,rv:0})}
+function gwOffer(b,tier,not){const g=gwState(b),own=new Set(g.c),ex=new Set(not||[]);
+ let pool=GWC.filter(c=>c[1]===tier&&!own.has(c[0])&&!ex.has(c[0])&&gwFits(b,gwCard(c[0])));
+ if(pool.length<3)pool=GWC.filter(c=>c[1]===tier&&!own.has(c[0])&&gwFits(b,gwCard(c[0])));
+ if(pool.length<3)pool=GWC.filter(c=>!own.has(c[0])&&gwFits(b,gwCard(c[0])));
+ const out=[];pool=pool.slice();while(out.length<3&&pool.length)out.push(pool.splice(Math.random()*pool.length|0,1)[0][0]);return out}
+// how well a card suits a hero (bots and the timeout pick use it)
+function gwScore(b,id){const cd=gwCard(id),e=cd.e,r=typeof ROLE==='function'?ROLE(b.k):'mid',dive=r==='dive',back=r==='back';let s=1;
+ if(e.close)s*=dive?1.45:back?.3:.9;if(e.far)s*=back?1.45:dive?.25:.85;if(e.thorn)s*=dive?1.35:back?.45:.85;if(e.low)s*=back?1.1:.9;
+ if(e.ls)s*=dive?1.2:1;if(e.def>0||e.hp)s*=dive?1.2:back?.9:1;if(e.burn&&b.h.kind==='flame')s*=.5;if(e.frost&&b.h.grow)s*=.7;
+ if(e.gad)s*=1.05;if(e.resp)s*=.85;if(e.first)s*=back?1.15:1;if(e.exe)s*=1.05;if(e.def<0)s*=dive?.8:1.05;if(e.spd<0)s*=back?1.05:.9;return s}
+function gwBest(b,o,noise){let best=0,bs=-1;o.forEach((id,i)=>{const s=gwScore(b,id)+(noise?Math.random()*noise:0);if(s>bs){bs=s;best=i}});return best}
+// sum of every card's effects
+function gwRecalc(b){const m={};for(const id of gwState(b).c){const cd=gwCard(id);if(!cd)continue;for(const k in cd.e)m[k]=(m[k]||0)+cd.e[k]}b.gwm=m;
+ const old=b.max;try{stats(b)}catch(e){}if(!b.dead&&b.max>old)b.hp=Math.min(b.max,b.hp+(b.max-old));if(b.hp>b.max)b.hp=b.max}
+function gwChanged(){if(G&&G.gw)G.gw.ch=now}
+function gwStartOffer(b,n){const g=gwState(b);if(g.o)gwTake(b,gwBest(b,g.o,0),true);
+ g.tier=gwTier(n);g.o=gwOffer(b,g.tier);g.w=n;g.ot=now+GW.win;g.bt=now+rnd(1.2,3.6);if(!g.o.length)g.o=null;
+ if(b===G.P&&!gwCl()&&g.o){try{AU.play('ready')}catch(e){}}gwChanged()}
+function gwWave(){const n=G.gw.wave++;for(const b of G.b){if(!gwOk(b))continue;if(b.dead&&!RESPAWN(G.mode)&&G.mode==='sd')continue;gwStartOffer(b,n)}}
+function gwTake(b,i,quiet){const g=gwState(b);if(!g.o)return false;const id=g.o[i|0];if(!id||!gwCard(id))return false;
+ g.c.push(id);g.o=null;const cd=gwCard(id);gwRecalc(b);
+ if(cd.e.gad&&b.hasGad){b.gad=(b.gad|0)+cd.e.gad;b.gadN=(b.gadN|0)+cd.e.gad}
+ if(!b.dead&&!quiet){const col=GW.tiers[cd.t].col;fx({k:'ring',x:b.x,y:b.y,r:b.r*2.4,life:.45,col:cd.t===2?'255,216,74':cd.t===1?'255,143,207':'127,224,122'});burst(b.x,b.y-8,col,10,200,4);if(b===G.P)popText(b.x,b.y-70,cd.n,col,cd.t===2)}
+ if(b===G.P)try{AU.play('item')}catch(e){}
+ gwChanged();return true}
+function gwReroll(b){const g=gwState(b);if(!g.o||g.rr<=0)return false;g.rr--;g.o=gwOffer(b,g.tier,g.o);g.ot=Math.max(g.ot,now+8);g.bt=now+rnd(1,2.5);gwChanged();return true}
+function gwHeal(b,amt){if(b.dead)return;const q=Math.round(amt/10)*10,a=Math.min(q,b.max-b.hp);if(a<=0)return;b.hp+=a;popText(b.x,b.y-44,'+'+a,'#7dff8a')}
+
+// ---------------- game hooks ----------------
+(function(){
+ const _st=stats;stats=function(b){_st.apply(this,arguments);if(b&&b.boss&&G&&G.mode==='boss'){b.max=Math.round(b.max*1.1/10)*10;if(b.hp>b.max)b.hp=b.max}const m=b&&b.gwm;if(m&&m.hp&&!b.obj){b.max=Math.max(10,Math.round(b.max*(1+m.hp)/10)*10);if(b.hp>b.max)b.hp=b.max}};
+ const _sp=spd;spd=function(b){let s=_sp(b);const m=b&&b.gwm;if(m){let k=1+(m.spd||0);if(m.low&&b.hp<b.max*.5)k+=m.low;s*=k}return s};
+ const _h=hurt;
+ const H=function(t,amt,src,charge,quiet){
+  if(!G||!t||gwCl()||(typeof NET!=='undefined'&&NET.rep))return _h.apply(this,arguments);
+  const sm=src&&src!==t?src.gwm:null,tm=t.gwm;if(t.dead||!sm&&!tm)return _h.apply(this,arguments);
+  let k=1;
+  if(sm){let a=1+(sm.dmg||0);const d=Math.hypot(t.x-src.x,t.y-src.y);if(sm.close&&d<3*T)a+=sm.close;if(sm.far&&d>6*T)a+=sm.far;
+   if(sm.exe&&t.max&&t.hp<t.max*.4)a+=sm.exe;if(sm.first&&t.max&&t.hp>=t.max*.98)a+=sm.first;k*=a}
+  if(tm&&src&&src!==t&&tm.def)k*=1-tm.def;
+  const hp0=t.hp,sup0=src?src.sup||0:0,od0=src?src.odg||0:0;
+  _h.call(this,t,amt*k,src,charge,quiet);
+  const dealt=Math.max(0,hp0-Math.max(0,t.hp));
+  if(sm){if(sm.sup&&src.sup>sup0)src.sup=Math.min(1,sup0+(src.sup-sup0)*(1+sm.sup));
+   if(sm.od&&src.odg>od0&&src.hasOD)src.odg=Math.min(1,od0+(src.odg-od0)*(1+sm.od));
+   if(dealt>0){if(sm.ls&&!t.obj)src.gwLs=(src.gwLs||0)+dealt*sm.ls;
+    if(sm.burn&&!t.dead&&!t.obj&&now>(t.gwBT||0)&&typeof applyBurn==='function'){t.gwBT=now+2;applyBurn(t,src)}
+    if(sm.frost&&!t.dead&&!t.obj&&!t.boss&&now>(t.gwFT||0)){t.gwFT=now+2.5;t.slow=Math.max(t.slow||0,now+.8)}}}
+  if(tm&&dealt>0&&!t.dead){
+   if(tm.thorn&&src&&src.h&&src!==t&&!src.dead&&!GWI.th&&Math.hypot(t.x-src.x,t.y-src.y)<3*T){GWI.th=1;try{hurt(src,dealt*tm.thorn,t,0,false)}finally{GWI.th=0}}
+   if(tm.shLow&&t.hp<t.max*.3&&now>=(t.gw.shT||0)){t.gw.shT=now+25;t.shield=now+1.2;fx({k:'ring',x:t.x,y:t.y,r:t.r*2.2,life:.5,col:'150,210,255'});popText(t.x,t.y-66,'은하 보호막','#a8d8ff')}}};
+ hurt=H;
+ const _k=kill;kill=function(t,src){
+  if(!G||!t||gwCl()||(typeof NET!=='undefined'&&NET.rep))return _k.apply(this,arguments);
+  const tm=t.gwm;
+  if(tm&&tm.rev&&!t.gw.rv&&!t.dead&&!RESPAWN(G.mode)&&G.phase==='play'){t.gw.rv=1;t.hp=Math.max(10,Math.round(t.max*.4/10)*10);t.shield=now+1.5;t.burn=null;
+   fx({k:'ring',x:t.x,y:t.y,r:t.r*2.6,life:.6,col:'255,216,74'});burst(t.x,t.y,'#ffd84a',16,260,5);popText(t.x,t.y-70,'두 번째 심장!','#ffd84a',true);gwChanged();return}
+  const was=t.dead;_k.apply(this,arguments);
+  if(was||!t.dead)return;
+  if(tm&&tm.resp&&t.resp>0&&t.resp<50)t.resp*=1-tm.resp;
+  const sm=src&&src!==t?src.gwm:null;if(!sm||src.dead||!gwOk(t))return;
+  if(sm.kill){src.ammo=3;gwHeal(src,src.max*sm.kill)}
+  if(sm.killAmmo)src.ammo=3;
+  if(sm.killSpd)src.spdUp=Math.max(src.spdUp||0,now+2.5);
+  if(sm.boom&&typeof explode==='function')explode(t.x,t.y,1.7*T,520*(src.dm||1),src)};
+ const _g=useGadget;useGadget=function(e){const r=_g.apply(this,arguments);if(r&&e&&e.gwm&&e.gwm.gcd&&!gwCl()&&e.gadT>now)e.gadT=now+(e.gadT-now)*(1-e.gwm.gcd);return r};
+ const _su=useSuper;useSuper=function(e){const r=_su.apply(this,arguments);if(r&&e&&e.gwm&&e.gwm.supSpd&&!gwCl())e.spdUp=Math.max(e.spdUp||0,now+1.5);return r};
+ // duel: the next hero keeps the cards of the one before
+ if(typeof d3Next==='function'){const _dn=d3Next;d3Next=function(team){const keep=G.b.map(b=>b.gw||null);_dn.apply(this,arguments);
+  G.b.forEach((b,i)=>{if(keep[i]&&b.gw!==keep[i]&&gwOk(b)){b.gw=keep[i];gwRecalc(b);b.hp=b.max;if(b.gwm.gad&&b.hasGad){b.gad+=b.gwm.gad;b.gadN=(b.gadN|0)+b.gwm.gad}}})}}
+ const _u=update;update=function(dt){_u(dt);if(!G||!G.b||typeof state!=='undefined'&&state!=='play')return;try{gwTick(dt)}catch(e){console.error(e)}};
+})();
+function gwTick(dt){const cl=gwCl(),ph=G.phase;
+ if(!cl){if(!G.gw)G.gw={clk:0,wave:0,sch:gwSched(G.mode),rd:0,ch:-99};const S=G.gw;
+  if(ph==='play')S.clk+=dt;
+  if(ph==='play'){
+   if(S.sch==='round'){if(G.round>S.rd){S.rd=G.round;gwWave()}}
+   else while(S.wave<S.sch.length&&S.clk>=S.sch[S.wave])gwWave();
+   for(const b of G.b){const g=b.gw;if(!g||!g.o)continue;
+    if(now>=g.ot)gwTake(b,gwBest(b,g.o,0));
+    else if(b.ai&&now>=g.bt)gwTake(b,gwBest(b,g.o,.35))}}}
+ for(const b of G.b){const m=b.gwm;if(!m||b.dead||b.obj)continue;
+  if(m.rld&&b.ammo<3&&!(now<(b.h2stop||0))&&b.h&&b.h.reload&&ph==='play')b.ammo=Math.min(3,b.ammo+m.rld*dt/(b.h.reload*RLD));
+  if(cl)continue;
+  if(m.rgn&&!(G.mod&&G.mod.noRegen)&&ph==='play'&&b.hp<b.max&&now-b.lastHurt>REGEN.delay*.7&&now-b.lastAtk>REGEN.delay*.7){b.gwRg=(b.gwRg||0)+dt;if(b.gwRg>=1){b.gwRg-=1;gwHeal(b,b.max*REGEN.rate*m.rgn)}}else b.gwRg=0;
+  if(b.gwLs>0&&(b.gwLs>=80||now>(b.gwLsT||0))){gwHeal(b,b.gwLs);b.gwLs=0;b.gwLsT=now+.5}}
+ gwUi()}
+
+// ---------------- online: host sends cards, friends send picks ----------------
+function gwPack(b){if(!b||!b.gw)return 0;const g=b.gw;let s=g.c.join('');if(g.o)s+='/'+g.o.join('')+'/'+Math.max(0,Math.ceil(g.ot-now))+'/'+g.rr+'/'+g.tier+'/'+g.w;return s||0}
+function gwUnpack(b,s){const g=gwState(b),P=String(s||'').split('/'),c=[...(P[0]||'')].filter(id=>gwCard(id));
+ if(c.join('')!==g.c.join('')){const grew=c.length>g.c.length,last=c[c.length-1];g.c=c;gwRecalc(b);
+  if(grew&&b===G.P&&gwCard(last)){const cd=gwCard(last);popText(b.x,b.y-70,cd.n,GW.tiers[cd.t].col,cd.t===2);try{AU.play('item')}catch(e){}}}
+ if(P.length>=6){const o=[...P[1]].filter(id=>gwCard(id));g.o=o.length?o:null;g.ot=now+(+P[2]||0);g.rr=+P[3]|0;g.tier=+P[4]|0;g.w=+P[5]|0}else g.o=null}
+if(typeof netSet==='function'){const _ns=netSet;netSet=function(p){try{if(p&&p.S&&NET.host&&G&&G.net&&G.gw&&NET.ros){const any=NET.ros.some(b=>b&&b.gw&&b.gw.o);
+   if(any||now-G.gw.ch<1.5||NET.sq%10===0)p.S.AU=NET.ros.map(gwPack)}}catch(e){}return _ns.apply(this,arguments)}}
+if(typeof netApply==='function'){const _na=netApply;netApply=function(S){const r=_na.apply(this,arguments);try{if(S&&Array.isArray(S.AU)&&G&&G.net&&NET.ros)S.AU.forEach((s,i)=>{const b=NET.ros[i];if(b&&gwOk(b))gwUnpack(b,s)})}catch(e){}return r}}
+if(typeof netDoAct==='function'){const _da=netDoAct;netDoAct=function(b,a){if(Array.isArray(a)&&a[1]==='u'){try{if(G&&b&&b.gw&&b.gw.o&&(a[3]==null||(a[3]|0)===b.gw.w)){const i=a[2]|0;if(i===3)gwReroll(b);else if(i>=0&&i<3)gwTake(b,i)}}catch(e){}return}return _da.apply(this,arguments)}}
+function gwSend(i,w){const s=++NET.seq;NET.acts.push([s,'u',i,w]);if(NET.acts.length>8)NET.acts.shift();NET.lastAct=s;NET.ackOK=false;netSendInput(true)}
+// the local player picks (tap, click or 1/2/3; 4 = new cards once per match)
+function gwPick(i){if(!G||!G.P||state!=='play')return;const g=G.P.gw;if(!g||!g.o)return;
+ if(gwCl()){if(i===3&&g.rr<=0)return;GWI.sent=g.o.join('')+'|'+g.w;gwSend(i,g.w);if(i!==3){const id=g.o[i];GWI.pend=id}gwUi(true);return}
+ if(i===3)gwReroll(G.P);else gwTake(G.P,i);gwUi(true)}
+
+// ---------------- icons (drawn once, kept as small pictures) ----------------
+function gwIcon(g,id,x,y,s){const cd=gwCard(id);if(!cd)return;const tr=GW.tiers[cd.t];g.save();g.translate(x,y);g.scale(s/64,s/64);
+ const bg=g.createRadialGradient(-8,-10,4,0,0,32);bg.addColorStop(0,tr.col);bg.addColorStop(1,tr.dk);g.fillStyle=bg;g.beginPath();g.arc(0,0,30,0,7);g.fill();
+ g.lineWidth=2.5;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();
+ g.fillStyle='#fff';g.strokeStyle='#1d1530';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';
+ const P=(pts,close=true)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(close)g.closePath()};
+ const FS=()=>{g.fill();g.stroke()};
+ switch(cd.ic){
+  case'gem':P([[0,-17],[14,-4],[0,18],[-14,-4]]);FS();g.beginPath();g.moveTo(-14,-4);g.lineTo(14,-4);g.stroke();break;
+  case'coat':P([[-15,-12],[-6,-17],[0,-12],[6,-17],[15,-12],[13,16],[-13,16]]);FS();g.beginPath();g.moveTo(0,-12);g.lineTo(0,16);g.stroke();break;
+  case'boot':g.beginPath();g.moveTo(-9,-17);g.lineTo(4,-17);g.lineTo(4,0);g.quadraticCurveTo(17,2,17,12);g.lineTo(17,16);g.lineTo(-9,16);g.closePath();FS();g.beginPath();g.moveTo(-9,10);g.lineTo(17,10);g.stroke();
+   g.globalAlpha=.8;g.beginPath();g.moveTo(-15,-9);g.lineTo(-23,-9);g.moveTo(-15,0);g.lineTo(-25,0);g.stroke();g.globalAlpha=1;break;
+  case'reload':g.lineWidth=6;g.strokeStyle='#1d1530';g.beginPath();g.arc(0,0,13,-.4,4.4);g.stroke();g.lineWidth=3.5;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,13,-.4,4.4);g.stroke();
+   g.strokeStyle='#1d1530';g.lineWidth=3;P([[10,-14],[17,-2],[5,-3]]);FS();break;
+  case'shield':P([[0,-18],[15,-11],[12,8],[0,18],[-12,8],[-15,-11]]);FS();break;
+  case'bolt':P([[4,-19],[-10,3],[0,3],[-4,19],[11,-4],[1,-4]]);FS();break;
+  case'leaf':g.beginPath();g.moveTo(-14,14);g.quadraticCurveTo(-16,-14,16,-16);g.quadraticCurveTo(14,14,-14,14);FS();g.beginPath();g.moveTo(-14,14);g.lineTo(8,-8);g.stroke();break;
+  case'bag':g.beginPath();g.arc(0,5,13,0,7);FS();P([[-7,-12],[7,-12],[4,-6],[-4,-6]]);FS();break;
+  case'fist':rrp(g,-13,-17,26,22,10);FS();rrp(g,-10,5,20,11,3);FS();g.beginPath();g.moveTo(-13,-3);g.quadraticCurveTo(-1,-3,3,3);g.stroke();break;
+  case'eye':g.beginPath();g.moveTo(-18,0);g.quadraticCurveTo(0,-16,18,0);g.quadraticCurveTo(0,16,-18,0);FS();g.fillStyle='#1d1530';g.beginPath();g.arc(0,0,5,0,7);g.fill();break;
+  case'moon':g.beginPath();g.arc(0,0,15,.6,5.7);g.arc(8,-2,11,5.1,1.2,true);g.closePath();FS();break;
+  case'loop':g.lineWidth=6;g.beginPath();g.arc(0,2,12,3.6,8.6);g.stroke();g.lineWidth=3.5;g.strokeStyle='#fff';g.beginPath();g.arc(0,2,12,3.6,8.6);g.stroke();g.strokeStyle='#1d1530';g.lineWidth=3;P([[-16,-12],[-4,-12],[-12,-2]]);FS();break;
+  case'petal':for(let i=0;i<5;i++){g.save();g.rotate(i*1.2566);g.beginPath();g.ellipse(0,-10,6,9,0,0,7);FS();g.restore()}g.fillStyle='#ffd84a';g.beginPath();g.arc(0,0,5,0,7);FS();break;
+  case'thorn':g.beginPath();g.arc(0,0,9,0,7);FS();for(let i=0;i<6;i++){const a=i*1.047;P([[Math.cos(a-.25)*8,Math.sin(a-.25)*8],[Math.cos(a)*19,Math.sin(a)*19],[Math.cos(a+.25)*8,Math.sin(a+.25)*8]]);FS()}break;
+  case'chest':P([[-16,-4],[16,-4],[16,15],[-16,15]]);FS();g.beginPath();g.moveTo(-16,-4);g.quadraticCurveTo(0,-20,16,-4);FS();g.fillStyle='#ffd84a';g.fillRect(-3,-1,6,7);g.strokeRect(-3,-1,6,7);break;
+  case'feet':g.beginPath();g.ellipse(-7,4,6,10,-.3,0,7);FS();g.beginPath();g.ellipse(8,-4,6,10,.3,0,7);FS();break;
+  case'arrow':P([[-16,14],[6,-8],[0,-12],[16,-16],[12,0],[8,-6],[-14,16]]);FS();break;
+  case'flame':g.beginPath();g.moveTo(0,-19);g.bezierCurveTo(14,-4,16,6,10,13);g.quadraticCurveTo(0,20,-10,13);g.bezierCurveTo(-16,4,-6,-2,0,-19);FS();g.fillStyle='#ffb43a';g.beginPath();g.arc(0,8,5,0,7);g.fill();break;
+  case'snow':g.lineWidth=7;for(let i=0;i<3;i++){const a=i*1.047;g.beginPath();g.moveTo(Math.cos(a)*-17,Math.sin(a)*-17);g.lineTo(Math.cos(a)*17,Math.sin(a)*17);g.stroke()}
+   g.lineWidth=3.5;g.strokeStyle='#fff';for(let i=0;i<3;i++){const a=i*1.047;g.beginPath();g.moveTo(Math.cos(a)*-17,Math.sin(a)*-17);g.lineTo(Math.cos(a)*17,Math.sin(a)*17);g.stroke()}break;
+  case'gear':for(let i=0;i<8;i++){g.save();g.rotate(i*.785);g.fillRect(-4,-19,8,8);g.strokeRect(-4,-19,8,8);g.restore()}g.beginPath();g.arc(0,0,13,0,7);FS();g.fillStyle='#c77dff';g.beginPath();g.arc(0,0,5,0,7);FS();break;
+  case'scale':g.beginPath();g.moveTo(0,-16);g.lineTo(0,14);g.moveTo(-16,-8);g.lineTo(16,-8);g.moveTo(-8,14);g.lineTo(8,14);g.stroke();g.beginPath();g.arc(-13,3,6,0,3.14);FS();g.beginPath();g.arc(13,3,6,0,3.14);FS();break;
+  case'battery':P([[-10,-14],[10,-14],[10,17],[-10,17]]);FS();g.fillRect(-4,-19,8,5);g.fillStyle='#ffd84a';P([[2,-10],[-5,3],[0,3],[-2,13],[5,0],[0,0]]);g.fill();break;
+  case'wall':for(const[x,y]of[[-16,-12],[0,-12],[-8,0],[8,0],[-16,12],[0,12]]){g.fillRect(x,y-5,15,10);g.strokeRect(x,y-5,15,10)}break;
+  case'fire2':g.beginPath();g.moveTo(-14,16);g.lineTo(-10,-6);g.lineTo(-4,4);g.lineTo(0,-18);g.lineTo(5,2);g.lineTo(11,-8);g.lineTo(14,16);g.closePath();FS();break;
+  case'heart':case'heart2':g.beginPath();g.moveTo(0,16);g.bezierCurveTo(-24,0,-14,-20,0,-8);g.bezierCurveTo(14,-20,24,0,0,16);FS();
+   if(cd.ic==='heart2'){g.fillStyle='#ffd84a';g.beginPath();g.moveTo(0,10);g.bezierCurveTo(-12,2,-7,-8,0,-2);g.bezierCurveTo(7,-8,12,2,0,10);g.fill()}break;
+  case'star':g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:19;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();FS();break;
+  case'bubble':g.globalAlpha=.85;g.beginPath();g.arc(0,0,17,0,7);FS();g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(-6,-7,4,0,7);g.fill();break;
+  case'boom':g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?9:19;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();FS();g.fillStyle='#ff8a3a';g.beginPath();g.arc(0,0,6,0,7);g.fill();break;
+  case'clock':g.beginPath();g.arc(0,0,17,0,7);FS();g.beginPath();g.moveTo(0,0);g.lineTo(0,-11);g.moveTo(0,0);g.lineTo(8,5);g.stroke();break;
+  case'comet':g.beginPath();g.moveTo(-18,18);g.lineTo(2,-6);g.lineTo(6,0);g.closePath();g.fill();g.beginPath();g.arc(7,-7,9,0,7);FS();break;
+  case'tree':g.fillRect(-4,4,8,14);g.strokeRect(-4,4,8,14);g.fillStyle='#7fe07a';g.beginPath();g.arc(0,-6,14,0,7);FS();g.fillStyle='#d8ffc8';g.beginPath();g.arc(-5,-10,4,0,7);g.fill();break;
+  case'target':g.beginPath();g.arc(0,0,17,0,7);FS();g.fillStyle='#ff6b6b';g.beginPath();g.arc(0,0,10,0,7);FS();g.fillStyle='#fff';g.beginPath();g.arc(0,0,4,0,7);FS();break}
+ g.restore()}
+function gwIconImg(id,px){const k=id+'|'+px;let cv_=GWI.icons.get(k);if(cv_)return cv_;cv_=document.createElement('canvas');cv_.width=cv_.height=px;const g=cv_.getContext('2d');if(g)try{gwIcon(g,id,px/2,px/2,px*.94)}catch(e){}GWI.icons.set(k,cv_);return cv_}
+
+// ---------------- choice panel (DOM, over the top of the play view) ----------------
+(function(){const st=document.createElement('style');st.textContent=`
+#gwP{position:fixed;left:50%;transform:translateX(-50%);top:96px;width:min(96vw,520px);z-index:30;padding:8px 8px 9px;border-radius:18px;
+ background:linear-gradient(180deg,rgba(28,39,102,.94),rgba(12,18,52,.94));border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(2,4,20,.45),inset 0 1px 0 rgba(255,255,255,.12);
+ color:#fff;font-family:${F};touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gwP[hidden],#gwPill[hidden],#gwList[hidden]{display:none}
+#gwP .gwH{display:flex;align-items:center;gap:8px;margin:0 2px 7px;font-size:15px}
+#gwP .gwH b{flex:1;min-width:0;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gwP .gwH b i{font-style:normal;font-size:12px;opacity:.75;margin-left:6px}
+#gwP .gwBar{position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+#gwP .gwBar s{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff8fcf);transform-origin:left;text-decoration:none}
+#gwP .gwT{min-width:26px;text-align:center;font-size:14px;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.1)}
+#gwP .gwX{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;font:inherit;font-size:13px;padding:4px 9px}
+#gwP .gwRow{display:flex;gap:6px}
+#gwP .gwC{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 5px 8px;border-radius:14px;color:#fff;font:inherit;text-align:center;
+ border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.12);cursor:pointer}
+#gwP .gwC:active{transform:translateY(2px)}
+#gwP .gwC.t0{border-color:rgba(127,224,122,.55)}#gwP .gwC.t1{border-color:rgba(255,143,207,.6)}#gwP .gwC.t2{border-color:rgba(255,216,74,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 0 12px rgba(255,216,74,.25)}
+#gwP .gwC canvas{width:44px;height:44px}
+#gwP .gwC .k{font-size:11px;opacity:.8}#gwP .gwC .n{font-size:14px;line-height:1.15}#gwP .gwC .d{font-size:11.5px;line-height:1.25;opacity:.86;word-break:keep-all}
+#gwP .gwC .tx{display:contents}
+#gwP .gwC kbd{font:inherit;font-size:10px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.16);margin-top:2px}
+#gwP .gwR{border:0;border-radius:10px;font:inherit;font-size:12.5px;padding:4px 9px;white-space:nowrap;color:#fff;background:linear-gradient(#78a2ff,#4169e1);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 0 #2a46a8}
+#gwP .gwR[disabled]{opacity:.4}
+#gwPill{position:fixed;left:50%;transform:translateX(-50%);top:96px;z-index:30;border:1px solid rgba(255,216,74,.6);border-radius:14px;padding:6px 14px;color:#fff;font-family:${F};font-size:14px;
+ background:linear-gradient(180deg,rgba(28,39,102,.94),rgba(12,18,52,.94));box-shadow:0 6px 16px rgba(2,4,20,.4)}
+#gwList{position:fixed;left:10px;top:128px;z-index:30;max-width:min(80vw,300px);padding:8px 10px;border-radius:14px;color:#fff;font-family:${F};font-size:12.5px;line-height:1.3;
+ background:rgba(12,18,52,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 20px rgba(2,4,20,.4);pointer-events:none}
+#gwList div{margin:3px 0}#gwList b{font-weight:normal}
+@media (orientation:landscape),(max-height:560px){#gwP,#gwPill{top:66px}#gwP{width:min(64vw,600px);padding:6px 7px 7px}#gwP .gwH{margin-bottom:5px;font-size:14px}
+ #gwP .gwC{flex-direction:row;align-items:center;text-align:left;gap:6px;padding:6px 6px}#gwP .gwC canvas{width:34px;height:34px;flex:none;order:0}
+ #gwP .gwC .k{display:none}#gwP .gwC .tx{display:flex;flex-direction:column;gap:1px;min-width:0}#gwP .gwC .n{font-size:13px}#gwP .gwC .d{font-size:11px}#gwP .gwC kbd{align-self:flex-start}}`;document.head.appendChild(st);
+ const p=document.createElement('div');p.id='gwP';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label','성장 카드 고르기');
+ p.innerHTML='<div class="gwBar"><s></s></div><div class="gwH"><b>성장 카드<i></i></b><button class="gwR" type="button"></button><span class="gwT"></span><button class="gwX" type="button">접기</button></div><div class="gwRow"></div>';
+ document.body.appendChild(p);
+ const pill=document.createElement('button');pill.id='gwPill';pill.type='button';pill.hidden=true;document.body.appendChild(pill);
+ const ls=document.createElement('div');ls.id='gwList';ls.hidden=true;document.body.appendChild(ls);
+ for(const el of[p,pill])el.addEventListener('pointerdown',e=>e.stopPropagation());
+ p.querySelector('.gwX').onclick=()=>{GWI.min=GWI.key;gwUi(true)};
+ pill.onclick=()=>{GWI.min='';gwUi(true)};
+ p.querySelector('.gwR').onclick=()=>gwPick(3);
+ GWI.ui={p,pill,ls,row:p.querySelector('.gwRow'),t:p.querySelector('.gwT'),bar:p.querySelector('.gwBar s'),rr:p.querySelector('.gwR'),sub:p.querySelector('.gwH i')};
+ // keys: 1 2 3 pick, 4 new cards (only while the cards are open; otherwise the number keys stay emotes)
+ addEventListener('keydown',e=>{if(state!=='play'||!G||e.repeat||G.emoOpen||e.ctrlKey||e.metaKey||e.altKey)return;if(!GWI.ui||GWI.ui.p.hidden)return;
+  const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();gwPick(i)},true);
+})();
+function gwMine(){if(!G||!G.P||state!=='play'||G.phase==='over')return null;const g=G.P.gw;if(!g||!g.o)return null;const key=g.o.join('')+'|'+g.w;if(gwCl()&&GWI.sent===key)return null;return{g,key}}
+function gwUi(force){const U=GWI.ui;if(!U)return;const m=gwMine();
+ if(!m){if(!U.p.hidden)U.p.hidden=true;if(!U.pill.hidden)U.pill.hidden=true;GWI.key='';return}
+ const{g,key}=m,left=Math.max(0,g.ot-now),sec=Math.ceil(left);
+ if(GWI.min===key){U.p.hidden=true;U.pill.hidden=false;const t=`성장 카드 고르기 · ${sec}`;if(U.pill.textContent!==t)U.pill.textContent=t;GWI.key=key;return}
+ U.pill.hidden=true;
+ if(key!==GWI.key||force||U.p.hidden){GWI.key=key;const tr=GW.tiers[g.tier]||GW.tiers[0];const kb=!!window.KBD_ON&&!(typeof TOUCH!=='undefined'&&TOUCH);
+  U.sub.textContent=`${tr.n} 카드 · ${g.w+1}번째`;U.row.innerHTML='';
+  g.o.forEach((id,i)=>{const cd=gwCard(id),b=document.createElement('button');b.type='button';b.className='gwC t'+cd.t;
+   b.innerHTML=`<span class="k" style="color:${GW.tiers[cd.t].col}">${GW.tiers[cd.t].n}</span><span class="tx"><span class="n"></span><span class="d"></span></span>${kb?`<kbd>${i+1}</kbd>`:''}`;
+   const ic=document.createElement('canvas');ic.width=ic.height=88;const cx=ic.getContext('2d');if(cx)try{gwIcon(cx,id,44,44,84)}catch(e){}b.insertBefore(ic,b.firstChild);
+   b.querySelector('.n').textContent=cd.n;b.querySelector('.d').textContent=cd.d;b.onclick=()=>gwPick(i);U.row.appendChild(b)});
+  U.rr.textContent=g.rr>0?`다시 뽑기${kb?' (4)':''}`:'다시 뽑기 끝';U.rr.disabled=g.rr<=0;U.rr.hidden=g.rr<=0;U.p.hidden=false;
+  if(!GWI.seen){GWI.seen=true;try{if(!save.gwSeen){save.gwSeen=1;store();toast('새 기능 · 성장 카드: 판 중간중간 카드 1장을 골라 점점 강해져요')}}catch(e){}}}
+ if(sec!==GWI.tm){GWI.tm=sec;U.t.textContent=sec}
+ const sx=(left/GW.win).toFixed(3);if(sx!==GWI.sx){GWI.sx=sx;U.bar.style.transform=`scaleX(${sx})`}}
+
+// ---------------- in-match marks: a small gem by each health bar, my cards under the top bar ----------------
+if(typeof drawHB0==='function'){const _hb=drawHB0;drawHB0=function(b,me,ally,z,bw,by){const r=_hb.apply(this,arguments);
+ try{const g=b.gw;if(g&&g.c.length&&!b.dead){let t=0;for(const id of g.c){const cd=gwCard(id);if(cd&&cd.t>t)t=cd.t}const x=b.x-bw/2-11,y=by+4,tr=GW.tiers[t];
+  c.fillStyle=tr.col;c.strokeStyle='#1d1530';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7,y);c.lineTo(x,y+8);c.lineTo(x-7,y);c.closePath();c.fill();c.stroke();
+  c.font=`bold 10px ${F}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#1d1530';c.fillText(g.c.length,x,y+.5)}}catch(e){}return r}}
+function gwRowRect(){const n=G&&G.P&&G.P.gw?G.P.gw.c.length:0;return{x:10,y:G&&G.mode==='sd'?96:100,s:26,n}}
+if(typeof hudExtras==='function'){const _he=hudExtras;hudExtras=function(P){const r=_he.apply(this,arguments);
+ try{const g=P&&P.gw;if(g&&g.c.length&&GWI.ui&&GWI.ui.p.hidden){const R=gwRowRect();c.fillStyle='rgba(8,12,36,.62)';rrp(c,R.x-4,R.y-4,R.n*(R.s+4)+4,R.s+8,10);c.fill();
+   g.c.forEach((id,i)=>{const im=gwIconImg(id,Math.round(R.s*(typeof DPR!=='undefined'?DPR:2)));c.drawImage(im,R.x+i*(R.s+4),R.y,R.s,R.s)})}}catch(e){}return r}}
+// tap the card row: list what each card does for a few seconds
+cv.addEventListener('pointerdown',e=>{if(state!=='play'||!G||!G.P||!G.P.gw||!G.P.gw.c.length||!GWI.ui||!GWI.ui.p.hidden)return;const R=gwRowRect();
+ if(e.clientX>=R.x-6&&e.clientX<=R.x+R.n*(R.s+4)+6&&e.clientY>=R.y-8&&e.clientY<=R.y+R.s+8){e.stopImmediatePropagation();e.preventDefault();gwShowList()}},{capture:true});
+function gwShowList(){const U=GWI.ui;if(!U||!G||!G.P||!G.P.gw)return;U.ls.innerHTML='';
+ for(const id of G.P.gw.c){const cd=gwCard(id),d=document.createElement('div');d.innerHTML=`<b style="color:${GW.tiers[cd.t].col}"></b> `;d.firstChild.textContent=cd.n;d.appendChild(document.createTextNode(cd.d));U.ls.appendChild(d)}
+ U.ls.style.top=(gwRowRect().y+38)+'px';U.ls.hidden=false;clearTimeout(gwShowList.h);gwShowList.h=setTimeout(()=>{U.ls.hidden=true},4000)}
+// leaving the match closes everything
+(function(){const hide=()=>{if(!GWI.ui)return;GWI.ui.p.hidden=true;GWI.ui.pill.hidden=true;GWI.ui.ls.hidden=true;GWI.key='';GWI.sent='';GWI.min=''};
+ for(const n of['finish','lobby','startMatch']){const f=window[n];if(typeof f!=='function')continue;window[n]=function(){const r=f.apply(this,arguments);hide();return r}}
+ setInterval(()=>{if(state!=='play'||!G)hide()},500)})();
+// key list
+(function(){const kp=document.querySelector('#kbHelp .kp .kg');if(!kp)return;const d=document.createElement('div');d.className='kr';d.innerHTML='<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>성장 카드 고르기 (카드가 열려 있을 때) · 4 다시 뽑기</span>';kp.appendChild(d)})();
 
 </script>
 </body>
