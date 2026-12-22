@@ -5952,7 +5952,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.20a';
+const GR_VER='12.20b';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -11899,7 +11899,7 @@ try{if(typeof MAP!=='undefined'&&MAP&&groundCv){gQS();renderGround()}}catch(e){}
 </script>
 <script>
 'use strict';
-// ================= 성장 카드 (12.20a): get stronger step by step inside one match =================
+// ================= 성장 카드 (12.20a, 12.20b: on/off per mode, thin strip): get stronger step by step inside one match =================
 // At set moments in a match (the start, then every so often; in 녹아웃 at the start of each round) every hero is
 // offered three growth cards of one tier (새싹 / 꽃 / 별) and keeps one. Cards stack for the rest of the match.
 // The host (or the solo game) decides everything; friends only see the offer and send their pick.
@@ -11981,7 +11981,7 @@ function gwHeal(b,amt){if(b.dead)return;const q=Math.round(amt/10)*10,a=Math.min
 
 // ---------------- game hooks ----------------
 (function(){
- const _st=stats;stats=function(b){_st.apply(this,arguments);if(b&&b.boss&&G&&G.mode==='boss'){b.max=Math.round(b.max*1.1/10)*10;if(b.hp>b.max)b.hp=b.max}const m=b&&b.gwm;if(m&&m.hp&&!b.obj){b.max=Math.max(10,Math.round(b.max*(1+m.hp)/10)*10);if(b.hp>b.max)b.hp=b.max}};
+ const _st=stats;stats=function(b){_st.apply(this,arguments);if(b&&b.boss&&G&&G.mode==='boss'&&(G.gw?G.gw.on:gwModeOn(G.mode))){b.max=Math.round(b.max*1.1/10)*10;if(b.hp>b.max)b.hp=b.max}const m=b&&b.gwm;if(m&&m.hp&&!b.obj){b.max=Math.max(10,Math.round(b.max*(1+m.hp)/10)*10);if(b.hp>b.max)b.hp=b.max}};
  const _sp=spd;spd=function(b){let s=_sp(b);const m=b&&b.gwm;if(m){let k=1+(m.spd||0);if(m.low&&b.hp<b.max*.5)k+=m.low;s*=k}return s};
  const _h=hurt;
  const H=function(t,amt,src,charge,quiet){
@@ -12024,9 +12024,9 @@ function gwHeal(b,amt){if(b.dead)return;const q=Math.round(amt/10)*10,a=Math.min
  const _u=update;update=function(dt){_u(dt);if(!G||!G.b||typeof state!=='undefined'&&state!=='play')return;try{gwTick(dt)}catch(e){console.error(e)}};
 })();
 function gwTick(dt){const cl=gwCl(),ph=G.phase;
- if(!cl){if(!G.gw)G.gw={clk:0,wave:0,sch:gwSched(G.mode),rd:0,ch:-99};const S=G.gw;
+ if(!cl){if(!G.gw)G.gw={clk:0,wave:0,sch:gwSched(G.mode),rd:0,ch:-99,on:gwModeOn(G.mode)};const S=G.gw;
   if(ph==='play')S.clk+=dt;
-  if(ph==='play'){
+  if(ph==='play'&&S.on){
    if(S.sch==='round'){if(G.round>S.rd){S.rd=G.round;gwWave()}}
    else while(S.wave<S.sch.length&&S.clk>=S.sch[S.wave])gwWave();
    for(const b of G.b){const g=b.gw;if(!g||!g.o)continue;
@@ -12102,39 +12102,44 @@ function gwIcon(g,id,x,y,s){const cd=gwCard(id);if(!cd)return;const tr=GW.tiers[
  g.restore()}
 function gwIconImg(id,px){const k=id+'|'+px;let cv_=GWI.icons.get(k);if(cv_)return cv_;cv_=document.createElement('canvas');cv_.width=cv_.height=px;const g=cv_.getContext('2d');if(g)try{gwIcon(g,id,px/2,px/2,px*.94)}catch(e){}GWI.icons.set(k,cv_);return cv_}
 
-// ---------------- choice panel (DOM, over the top of the play view) ----------------
+// ---------------- choice strip (12.20b: one thin row under the top bar, so the play view stays clear) ----------------
+const GWS={a:'피해 +9%',b:'체력 +13%',c:'이동 +6%',d:'재장전 +11%',e:'받는 피해 -7%',f:'슈퍼 충전 +22%',g:'회복 2배',h:'가젯 +1회',i:'가까운 적 +14%',j:'먼 적 +12%',k:'약한 적 +18%',l:'부활 -45%',
+ m:'피해 8% 흡수',n:'피해 30% 반사',o:'처치하면 회복',p:'위기 때 이동 +16%',q:'첫 타 +30%',r:'불 붙이기',s:'느리게 하기',t:'OD 충전 +60%',u:'골고루 강화',v:'슈퍼 충전·가속',w:'받는 피해 -14%',x:'피해 +20%',
+ y:'체력 +24%',z:'피해 +18%',A:'위기 보호막',B:'처치 폭발',C:'장전·충전 가속',D:'이동 +10%',E:'피해 12% 흡수',F:'한 번 버팀',G:'약한 적 +25%'};
 (function(){const st=document.createElement('style');st.textContent=`
-#gwP{position:fixed;left:50%;transform:translateX(-50%);top:96px;width:min(96vw,520px);z-index:30;padding:8px 8px 9px;border-radius:18px;
- background:linear-gradient(180deg,rgba(28,39,102,.94),rgba(12,18,52,.94));border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(2,4,20,.45),inset 0 1px 0 rgba(255,255,255,.12);
- color:#fff;font-family:${F};touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#gwP[hidden],#gwPill[hidden],#gwList[hidden]{display:none}
-#gwP .gwH{display:flex;align-items:center;gap:8px;margin:0 2px 7px;font-size:15px}
-#gwP .gwH b{flex:1;min-width:0;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gwP .gwH b i{font-style:normal;font-size:12px;opacity:.75;margin-left:6px}
-#gwP .gwBar{position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+#gwP{position:fixed;left:50%;transform:translateX(-50%);top:92px;width:min(97vw,470px);z-index:30;padding:4px 4px 6px;border-radius:14px;display:flex;gap:4px;align-items:stretch;
+ background:rgba(12,18,52,.8);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 12px rgba(2,4,20,.35);color:#fff;font-family:${F};touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gwP[hidden],#gwPill[hidden],#gwList[hidden],#gwTg[hidden]{display:none}
+#gwP .gwBar{position:absolute;left:10px;right:10px;bottom:2px;height:2.5px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
 #gwP .gwBar s{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff8fcf);transform-origin:left;text-decoration:none}
-#gwP .gwT{min-width:26px;text-align:center;font-size:14px;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.1)}
-#gwP .gwX{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;font:inherit;font-size:13px;padding:4px 9px}
-#gwP .gwRow{display:flex;gap:6px}
-#gwP .gwC{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 5px 8px;border-radius:14px;color:#fff;font:inherit;text-align:center;
- border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.12);cursor:pointer}
-#gwP .gwC:active{transform:translateY(2px)}
-#gwP .gwC.t0{border-color:rgba(127,224,122,.55)}#gwP .gwC.t1{border-color:rgba(255,143,207,.6)}#gwP .gwC.t2{border-color:rgba(255,216,74,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 0 12px rgba(255,216,74,.25)}
-#gwP .gwC canvas{width:44px;height:44px}
-#gwP .gwC .k{font-size:11px;opacity:.8}#gwP .gwC .n{font-size:14px;line-height:1.15}#gwP .gwC .d{font-size:11.5px;line-height:1.25;opacity:.86;word-break:keep-all}
-#gwP .gwC .tx{display:contents}
-#gwP .gwC kbd{font:inherit;font-size:10px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.16);margin-top:2px}
-#gwP .gwR{border:0;border-radius:10px;font:inherit;font-size:12.5px;padding:4px 9px;white-space:nowrap;color:#fff;background:linear-gradient(#78a2ff,#4169e1);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 0 #2a46a8}
-#gwP .gwR[disabled]{opacity:.4}
-#gwPill{position:fixed;left:50%;transform:translateX(-50%);top:96px;z-index:30;border:1px solid rgba(255,216,74,.6);border-radius:14px;padding:6px 14px;color:#fff;font-family:${F};font-size:14px;
- background:linear-gradient(180deg,rgba(28,39,102,.94),rgba(12,18,52,.94));box-shadow:0 6px 16px rgba(2,4,20,.4)}
+#gwP .gwRow{flex:1;min-width:0;display:flex;gap:4px}
+#gwP .gwC{flex:1;min-width:0;display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:10px;color:#fff;font:inherit;text-align:left;height:44px;position:relative;
+ border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));cursor:pointer}
+#gwP .gwC:active{transform:translateY(1px)}
+#gwP .gwC.t0{border-color:rgba(127,224,122,.6)}#gwP .gwC.t1{border-color:rgba(255,143,207,.65)}#gwP .gwC.t2{border-color:rgba(255,216,74,.8);box-shadow:0 0 8px rgba(255,216,74,.25)}
+#gwP .gwC canvas{width:30px;height:30px;flex:none}
+#gwP .gwC .tx{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+#gwP .gwC .n{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gwP .gwC .d{font-size:10.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gwP .gwC kbd{position:absolute;left:2px;top:1px;font:inherit;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:rgba(0,0,0,.45)}
+#gwP .gwS{display:flex;flex-direction:column;gap:3px;width:34px;flex:none}
+#gwP .gwS button{flex:1;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12px;padding:0;line-height:1}
+#gwP .gwS .gwR{background:linear-gradient(#78a2ff,#4169e1);border:0;font-size:14px}#gwP .gwS .gwR[disabled]{opacity:.3}
+#gwP .gwT{font-size:11px;text-align:center;opacity:.9}
+#gwPill{position:fixed;left:50%;transform:translateX(-50%);top:92px;z-index:30;border:1px solid rgba(255,216,74,.6);border-radius:12px;padding:4px 12px;color:#fff;font-family:${F};font-size:13px;
+ background:rgba(12,18,52,.85);box-shadow:0 4px 12px rgba(2,4,20,.35)}
 #gwList{position:fixed;left:10px;top:128px;z-index:30;max-width:min(80vw,300px);padding:8px 10px;border-radius:14px;color:#fff;font-family:${F};font-size:12.5px;line-height:1.3;
  background:rgba(12,18,52,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 20px rgba(2,4,20,.4);pointer-events:none}
 #gwList div{margin:3px 0}#gwList b{font-weight:normal}
-@media (orientation:landscape),(max-height:560px){#gwP,#gwPill{top:66px}#gwP{width:min(64vw,600px);padding:6px 7px 7px}#gwP .gwH{margin-bottom:5px;font-size:14px}
- #gwP .gwC{flex-direction:row;align-items:center;text-align:left;gap:6px;padding:6px 6px}#gwP .gwC canvas{width:34px;height:34px;flex:none;order:0}
- #gwP .gwC .k{display:none}#gwP .gwC .tx{display:flex;flex-direction:column;gap:1px;min-width:0}#gwP .gwC .n{font-size:13px}#gwP .gwC .d{font-size:11px}#gwP .gwC kbd{align-self:flex-start}}`;document.head.appendChild(st);
+#lobby .foot{position:relative}
+#gwTg{position:absolute;left:0;bottom:100%;margin-bottom:8px;z-index:2;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:5px 11px 5px 8px;font-family:${F};font-size:13px;color:#fff;
+ background:rgba(6,10,34,.7);display:flex;align-items:center;gap:6px;box-shadow:0 3px 10px rgba(2,4,20,.3)}
+#gwTg i{width:28px;height:16px;border-radius:9px;background:rgba(255,255,255,.22);position:relative;flex:none;transition:background .15s}
+#gwTg i::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+#gwTg.on{border-color:rgba(255,216,74,.7)}#gwTg.on i{background:#ffb62e}#gwTg.on i::after{left:14px}
+#gwTg[disabled]{opacity:.75}
+@media (orientation:landscape) and (max-height:620px){#gwP,#gwPill{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}#gwP{width:min(48vw,440px)}#gwP .gwC{height:40px}}`;document.head.appendChild(st);
  const p=document.createElement('div');p.id='gwP';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label','성장 카드 고르기');
- p.innerHTML='<div class="gwBar"><s></s></div><div class="gwH"><b>성장 카드<i></i></b><button class="gwR" type="button"></button><span class="gwT"></span><button class="gwX" type="button">접기</button></div><div class="gwRow"></div>';
+ p.innerHTML='<div class="gwRow"></div><div class="gwS"><button class="gwR" type="button" title="다시 뽑기">↻</button><button class="gwX" type="button" title="접기">접기</button></div><div class="gwBar"><s></s></div>';
  document.body.appendChild(p);
  const pill=document.createElement('button');pill.id='gwPill';pill.type='button';pill.hidden=true;document.body.appendChild(pill);
  const ls=document.createElement('div');ls.id='gwList';ls.hidden=true;document.body.appendChild(ls);
@@ -12142,7 +12147,7 @@ function gwIconImg(id,px){const k=id+'|'+px;let cv_=GWI.icons.get(k);if(cv_)retu
  p.querySelector('.gwX').onclick=()=>{GWI.min=GWI.key;gwUi(true)};
  pill.onclick=()=>{GWI.min='';gwUi(true)};
  p.querySelector('.gwR').onclick=()=>gwPick(3);
- GWI.ui={p,pill,ls,row:p.querySelector('.gwRow'),t:p.querySelector('.gwT'),bar:p.querySelector('.gwBar s'),rr:p.querySelector('.gwR'),sub:p.querySelector('.gwH i')};
+ GWI.ui={p,pill,ls,row:p.querySelector('.gwRow'),bar:p.querySelector('.gwBar s'),rr:p.querySelector('.gwR')};
  // keys: 1 2 3 pick, 4 new cards (only while the cards are open; otherwise the number keys stay emotes)
  addEventListener('keydown',e=>{if(state!=='play'||!G||e.repeat||G.emoOpen||e.ctrlKey||e.metaKey||e.altKey)return;if(!GWI.ui||GWI.ui.p.hidden)return;
   const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();gwPick(i)},true);
@@ -12151,18 +12156,31 @@ function gwMine(){if(!G||!G.P||state!=='play'||G.phase==='over')return null;cons
 function gwUi(force){const U=GWI.ui;if(!U)return;const m=gwMine();
  if(!m){if(!U.p.hidden)U.p.hidden=true;if(!U.pill.hidden)U.pill.hidden=true;GWI.key='';return}
  const{g,key}=m,left=Math.max(0,g.ot-now),sec=Math.ceil(left);
- if(GWI.min===key){U.p.hidden=true;U.pill.hidden=false;const t=`성장 카드 고르기 · ${sec}`;if(U.pill.textContent!==t)U.pill.textContent=t;GWI.key=key;return}
+ if(GWI.min===key){U.p.hidden=true;U.pill.hidden=false;const t=`성장 카드 · ${sec}`;if(U.pill.textContent!==t)U.pill.textContent=t;GWI.key=key;return}
  U.pill.hidden=true;
- if(key!==GWI.key||force||U.p.hidden){GWI.key=key;const tr=GW.tiers[g.tier]||GW.tiers[0];const kb=!!window.KBD_ON&&!(typeof TOUCH!=='undefined'&&TOUCH);
-  U.sub.textContent=`${tr.n} 카드 · ${g.w+1}번째`;U.row.innerHTML='';
-  g.o.forEach((id,i)=>{const cd=gwCard(id),b=document.createElement('button');b.type='button';b.className='gwC t'+cd.t;
-   b.innerHTML=`<span class="k" style="color:${GW.tiers[cd.t].col}">${GW.tiers[cd.t].n}</span><span class="tx"><span class="n"></span><span class="d"></span></span>${kb?`<kbd>${i+1}</kbd>`:''}`;
-   const ic=document.createElement('canvas');ic.width=ic.height=88;const cx=ic.getContext('2d');if(cx)try{gwIcon(cx,id,44,44,84)}catch(e){}b.insertBefore(ic,b.firstChild);
-   b.querySelector('.n').textContent=cd.n;b.querySelector('.d').textContent=cd.d;b.onclick=()=>gwPick(i);U.row.appendChild(b)});
-  U.rr.textContent=g.rr>0?`다시 뽑기${kb?' (4)':''}`:'다시 뽑기 끝';U.rr.disabled=g.rr<=0;U.rr.hidden=g.rr<=0;U.p.hidden=false;
-  if(!GWI.seen){GWI.seen=true;try{if(!save.gwSeen){save.gwSeen=1;store();toast('새 기능 · 성장 카드: 판 중간중간 카드 1장을 골라 점점 강해져요')}}catch(e){}}}
- if(sec!==GWI.tm){GWI.tm=sec;U.t.textContent=sec}
+ if(key!==GWI.key||force||U.p.hidden){GWI.key=key;const kb=!!window.KBD_ON&&!(typeof TOUCH!=='undefined'&&TOUCH);U.row.innerHTML='';
+  g.o.forEach((id,i)=>{const cd=gwCard(id),b=document.createElement('button');b.type='button';b.className='gwC t'+cd.t;b.title=`${GW.tiers[cd.t].n} · ${cd.n}: ${cd.d}`;
+   b.innerHTML=`<span class="tx"><span class="n"></span><span class="d"></span></span>${kb?`<kbd>${i+1}</kbd>`:''}`;
+   const ic=document.createElement('canvas');ic.width=ic.height=64;const cx=ic.getContext('2d');if(cx)try{gwIcon(cx,id,32,32,62)}catch(e){}b.insertBefore(ic,b.firstChild);
+   b.querySelector('.n').textContent=cd.n;b.querySelector('.d').textContent=GWS[id]||cd.d;b.onclick=()=>gwPick(i);U.row.appendChild(b)});
+  U.rr.disabled=g.rr<=0;U.rr.title=g.rr>0?`다시 뽑기 (한 판에 ${g.rr}번)${kb?' · 4':''}`:'다시 뽑기를 다 썼어요';U.p.hidden=false;
+}
  const sx=(left/GW.win).toFixed(3);if(sx!==GWI.sx){GWI.sx=sx;U.bar.style.transform=`scaleX(${sx})`}}
+
+// ---------------- on/off per mode (12.20b). Off by default; in a friend room the host's choice counts ----------------
+function gwModeOn(m){return!!(save.gwModes&&save.gwModes[m])}
+if(typeof netLobbyObj==='function'){const _lo=netLobbyObj;netLobbyObj=function(){const o=_lo.apply(this,arguments);try{o.gw=gwModeOn(save.mode)?1:0}catch(e){}return o}}
+(function(){const foot=document.querySelector('#lobby .foot');if(!foot)return;const b=document.createElement('button');b.id='gwTg';b.type='button';b.innerHTML='<i></i><span></span>';foot.appendChild(b);GWI.tg=b;
+ b.onclick=()=>{if(typeof NET!=='undefined'&&NET.on&&!NET.host){toast('친구 방에서는 방장이 성장 카드를 켜고 꺼요');return}
+  save.gwModes=save.gwModes||{};const on=!gwModeOn(save.mode);save.gwModes[save.mode]=on;store();gwTgSync();
+  try{if(typeof NET!=='undefined'&&NET.on&&NET.host)netLobbyPush(true)}catch(e){}
+  toast(on?`${MODES[save.mode].n}: 성장 카드 켬 · 판 중간중간 카드를 골라 강해져요`:`${MODES[save.mode].n}: 성장 카드 끔`);try{AU.play('click')}catch(e){}};
+ const _lb=lobby;lobby=function(){const r=_lb.apply(this,arguments);gwTgSync();return r};setInterval(gwTgSync,500);
+ addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||state!=='lobby')return;const t=e.target;if(t&&/INPUT|TEXTAREA/.test(t.tagName))return;
+  const lob=document.getElementById('lobby');if(!lob||lob.hidden)return;if(document.querySelector('.sheet:not([hidden]),#sheet:not([hidden])'))return;e.preventDefault();b.click()})})();
+function gwTgSync(){const b=GWI.tg;if(!b)return;const fr=typeof NET!=='undefined'&&NET.on&&!NET.host,on=fr?!!(NET.L&&NET.L.gw):gwModeOn(save.mode);
+ b.classList.toggle('on',on);b.disabled=fr;const t=fr?`성장 카드 ${on?'켬':'끔'} (방장)`:`성장 카드 ${on?'켬':'끔'}`;const s=b.querySelector('span');if(s.textContent!==t)s.textContent=t;
+ b.title=fr?'친구 방에서는 방장이 정해요':'이 모드에서 판 중간중간 성장 카드를 고를지 정해요 (U)'}
 
 // ---------------- in-match marks: a small gem by each health bar, my cards under the top bar ----------------
 if(typeof drawHB0==='function'){const _hb=drawHB0;drawHB0=function(b,me,ally,z,bw,by){const r=_hb.apply(this,arguments);
@@ -12184,7 +12202,68 @@ function gwShowList(){const U=GWI.ui;if(!U||!G||!G.P||!G.P.gw)return;U.ls.innerH
  for(const n of['finish','lobby','startMatch']){const f=window[n];if(typeof f!=='function')continue;window[n]=function(){const r=f.apply(this,arguments);hide();return r}}
  setInterval(()=>{if(state!=='play'||!G)hide()},500)})();
 // key list
-(function(){const kp=document.querySelector('#kbHelp .kp .kg');if(!kp)return;const d=document.createElement('div');d.className='kr';d.innerHTML='<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>성장 카드 고르기 (카드가 열려 있을 때) · 4 다시 뽑기</span>';kp.appendChild(d)})();
+(function(){const kp=document.querySelector('#kbHelp .kp .kg');if(!kp)return;const d=document.createElement('div');d.className='kr';d.innerHTML='<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>성장 카드 고르기 (카드가 열려 있을 때) · 4 다시 뽑기 · 로비에서 U는 성장 카드 켜고 끄기</span>';kp.appendChild(d)})();
+
+</script>
+<script>
+'use strict';
+// ================= 위기 · 쓰러짐 표시 (12.20b) =================
+// Low health (25% or less): a red heartbeat ring under the hero, the health bar blinks red and small red sparks rise.
+// Your own hero also gets a heartbeat red edge on the screen, a short buzz and "위험!" when it first drops that low.
+// Knocked out: the hero breaks into crystal shards in its team colour, a little light rises from the spot and a dark
+// star mark stays on the floor for a few seconds. When you are knocked out the screen flashes and turns grey until you are back.
+// Purely visual and worked out on every screen from what it already shows (works the same for friends in a room). Loaded after grow20.js.
+const HF={low:.25,L:[],F:[],me:{dieT:-9,lowT:-9}};
+const hfOk=b=>!!b&&!b.obj&&!b.minion&&!(b.h&&(b.h.mon));
+const hfCol=b=>b===G.P?'#5dff8a':G.mode==='sd'?'#ff6b6b':b.team===0?'#5aa8ff':'#ff5a5a';
+function hfDie(b){const col=hfCol(b),t=now;
+ for(let i=0;i<12;i++){const a=i/12*6.283+rnd(-.2,.2),s=rnd(170,330);HF.L.push({k:'sh',x:b.x,y:b.y-10,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,r:rnd(5,9),rot:rnd(0,6),vr:rnd(-12,12),t,life:rnd(.7,1),col})}
+ HF.L.push({k:'soul',x:b.x,y:b.y-14,t,life:1.2,col,ph:rnd(0,6)});
+ HF.L.push({k:'flash',x:b.x,y:b.y,t,life:.35,r:b.r*3});
+ HF.F.push({x:b.x,y:b.y+b.r*.4,r:b.r*1.7,t,life:3.5,rot:rnd(0,6)});if(HF.F.length>14)HF.F.shift();if(HF.L.length>240)HF.L.splice(0,HF.L.length-240);
+ if(b===G.P){HF.me.dieT=performance.now()/1000;try{vib([40,30,60])}catch(e){}}}
+// watch every hero each frame: dead/alive changes and low health
+function hfScan(){if(!G||!G.b)return;if(HF.g!==G){HF.g=G;HF.L=[];HF.F=[];HF.me.dieT=-9}
+ for(const b of G.b){if(!hfOk(b))continue;
+  if(b._hfD===undefined){b._hfD=!!b.dead;b._hfLow=false;continue}
+  if(b.dead&&!b._hfD){b._hfD=true;b._hfLow=false;if(state==='play')hfDie(b);continue}
+  if(!b.dead&&b._hfD){b._hfD=false}
+  if(b.dead)continue;const low=b.max>0&&b.hp>0&&b.hp<=b.max*HF.low&&G.phase!=='over';
+  if(low&&!b._hfLow&&b===G.P&&now-(HF.me.lowT||-9)>4){HF.me.lowT=now;try{vib(35)}catch(e){}popText(b.x,b.y-66,'위험!','#ff5a6a',true)}
+  b._hfLow=low;
+  if(low&&!(typeof VFX!=='undefined'&&VFX.lo)&&Math.random()<.12)fx({k:'p',x:b.x+rnd(-b.r*.7,b.r*.7),y:b.y+rnd(-14,6),vx:rnd(-15,15),vy:rnd(-70,-40),life:rnd(.35,.6),col:Math.random()<.5?'#ff4b5c':'#ffb0b8',r:rnd(1.8,3.2)})}}
+// heartbeat: two quick beats then a pause; faster when lower
+function hfBeat(b){const f=Math.max(0,Math.min(1,b.hp/(b.max*HF.low))),per=.55+.45*f,p=((performance.now()/1000+(b.nid||0)*.13)%per)/per;
+ const k=p<.18?p/.18:p<.32?1-(p-.18)/.14:p<.45?(p-.32)/.13*.7:p<.6?.7-(p-.45)/.15*.7:0;return{k,p}}
+// floor layer: star marks where heroes fell, heartbeat rings under low heroes
+if(typeof drawFloorExtras==='function'){const _df=drawFloorExtras;drawFloorExtras=function(){_df.apply(this,arguments);try{hfScan();const g=c;
+ for(let i=HF.F.length-1;i>=0;i--){const m=HF.F[i],a=(now-m.t)/m.life;if(a>=1||a<0){HF.F.splice(i,1);continue}g.save();g.translate(m.x,m.y);g.rotate(m.rot);g.scale(1,.55);g.globalAlpha=.42*(1-a);g.fillStyle='#160f26';
+  g.beginPath();for(let j=0;j<16;j++){const an=j*Math.PI/8,r=j%2?m.r*.45:m.r;g.lineTo(Math.cos(an)*r,Math.sin(an)*r)}g.closePath();g.fill();g.restore()}
+ for(const b of G.b){if(!b._hfLow||b.dead||!hfOk(b))continue;if(b!==G.P&&typeof visibleTo==='function'&&!visibleTo(b,G.P.team))continue;const{k,p}=hfBeat(b);
+  g.save();g.translate(b.x,b.y+b.r*.55);g.scale(1,.5);g.strokeStyle=`rgba(255,60,80,${.35+.5*k})`;g.lineWidth=3+3*k;g.beginPath();g.arc(0,0,b.r*(1.15+.25*k),0,7);g.stroke();
+  if(p<.5){g.strokeStyle=`rgba(255,90,110,${.5*(1-p*2)})`;g.lineWidth=2;g.beginPath();g.arc(0,0,b.r*(1.2+p*2.2),0,7);g.stroke()}g.restore()}}catch(e){}}}
+// over the heroes: shards, the rising light, the flash
+if(typeof vfxTexts==='function'){const _vt=vfxTexts;vfxTexts=function(){try{const g=c;const o=g.globalCompositeOperation;
+ for(let i=HF.L.length-1;i>=0;i--){const f=HF.L[i],a=(now-f.t)/f.life;if(a>=1||a<0){HF.L.splice(i,1);continue}const tt=now-f.t;
+  if(f.k==='sh'){const dp=Math.pow(.12,tt),x=f.x+f.vx*(1-dp)/1.6,y=f.y+f.vy*(1-dp)/1.6+90*tt*tt;g.save();g.translate(x,y);g.rotate(f.rot+f.vr*tt*(.3+dp));g.globalAlpha=1-a*a;
+   g.fillStyle=f.col;g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1.4;g.beginPath();g.moveTo(0,-f.r);g.lineTo(f.r*.75,f.r*.6);g.lineTo(-f.r*.7,f.r*.5);g.closePath();g.fill();g.stroke();g.restore()}
+  else if(f.k==='soul'){const y=f.y-75*Math.sin(a*1.4),x=f.x+Math.sin(f.ph+tt*5)*6,al=a<.15?a/.15:1-(a-.15)/.85,s=1-.35*a;g.globalCompositeOperation='lighter';
+   const gr=g.createRadialGradient(x,y,1,x,y,22*s);gr.addColorStop(0,`rgba(255,255,255,${.85*al})`);gr.addColorStop(.4,hfRgba(f.col,.5*al));gr.addColorStop(1,hfRgba(f.col,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,22*s,0,7);g.fill();
+   g.globalCompositeOperation=o;g.globalAlpha=al;g.fillStyle='#fff';g.beginPath();for(let j=0;j<8;j++){const an=-Math.PI/2+j*Math.PI/4,r=j%2?3*s:8*s;g.lineTo(x+Math.cos(an)*r,y+Math.sin(an)*r)}g.closePath();g.fill();g.globalAlpha=1}
+  else if(f.k==='flash'){g.globalCompositeOperation='lighter';const r=f.r*(.4+.6*a),gr=g.createRadialGradient(f.x,f.y,1,f.x,f.y,r);gr.addColorStop(0,`rgba(255,255,255,${.7*(1-a)})`);gr.addColorStop(1,'rgba(255,255,255,0)');
+   g.fillStyle=gr;g.beginPath();g.arc(f.x,f.y,r,0,7);g.fill();g.globalCompositeOperation=o}}
+ g.globalCompositeOperation=o;g.globalAlpha=1}catch(e){}return _vt.apply(this,arguments)}}
+function hfRgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a.toFixed(3)})`}
+// health bar blinks red while low
+if(typeof drawHB0==='function'){const _hb=drawHB0;drawHB0=function(b,me,ally,z,bw,by){const r=_hb.apply(this,arguments);try{if(b._hfLow&&!b.dead){const{k}=hfBeat(b);
+ c.strokeStyle=`rgba(255,70,90,${.45+.55*k})`;c.lineWidth=2+1.5*k;rrp(c,b.x-bw/2-3.5,by-3.5,bw+7,15,7);c.stroke()}}catch(e){}return r}}
+// my screen: heartbeat red edge while low, flash then grey while knocked out
+if(typeof hudExtras==='function'){const _he=hudExtras;hudExtras=function(P){const r=_he.apply(this,arguments);try{if(!P||!G)return r;const g=c,t=performance.now()/1000;
+ if(P._hfLow&&!P.dead&&G.phase==='play'){const{k}=hfBeat(P),e=Math.min(W,H)*.09;for(const[x0,y0,x1,y1,w,h]of[[0,0,0,e,W,e],[0,H,0,H-e,W,e],[0,0,e,0,e,H],[W,0,W-e,0,e,H]]){
+   const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(230,20,40,${.18+.32*k})`);gr.addColorStop(1,'rgba(230,20,40,0)');g.fillStyle=gr;g.fillRect(x0===W?W-e:0,y0===H?H-e:0,w,h)}}
+ const d=t-HF.me.dieT;
+ if(P.dead&&G.phase!=='over'){g.fillStyle=`rgba(18,20,36,${Math.min(.38,d*.6)})`;g.fillRect(0,0,W,H)}
+ if(d>=0&&d<.6){g.fillStyle=`rgba(255,235,235,${.55*(1-d/.6)})`;g.fillRect(0,0,W,H);if(d<.45)label(g,'쓰러졌어요',W/2,H*.38,'#ffd0d6',30*(1+.1*(1-d/.45)))}}catch(e){}return r}}
 
 </script>
 </body>
