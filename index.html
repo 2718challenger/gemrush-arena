@@ -5952,7 +5952,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.20b';
+const GR_VER='12.20c';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -12052,7 +12052,7 @@ if(typeof netDoAct==='function'){const _da=netDoAct;netDoAct=function(b,a){if(Ar
 function gwSend(i,w){const s=++NET.seq;NET.acts.push([s,'u',i,w]);if(NET.acts.length>8)NET.acts.shift();NET.lastAct=s;NET.ackOK=false;netSendInput(true)}
 // the local player picks (tap, click or 1/2/3; 4 = new cards once per match)
 function gwPick(i){if(!G||!G.P||state!=='play')return;const g=G.P.gw;if(!g||!g.o)return;
- if(gwCl()){if(i===3&&g.rr<=0)return;GWI.sent=g.o.join('')+'|'+g.w;gwSend(i,g.w);if(i!==3){const id=g.o[i];GWI.pend=id}gwUi(true);return}
+ if(gwCl()){if(GWI.sent===g.o.join('')+'|'+g.w)return;if(i===3&&g.rr<=0)return;GWI.sent=g.o.join('')+'|'+g.w;gwSend(i,g.w);if(i!==3){const id=g.o[i];GWI.pend=id}gwUi(true);return}
  if(i===3)gwReroll(G.P);else gwTake(G.P,i);gwUi(true)}
 
 // ---------------- icons (drawn once, kept as small pictures) ----------------
@@ -12102,13 +12102,21 @@ function gwIcon(g,id,x,y,s){const cd=gwCard(id);if(!cd)return;const tr=GW.tiers[
  g.restore()}
 function gwIconImg(id,px){const k=id+'|'+px;let cv_=GWI.icons.get(k);if(cv_)return cv_;cv_=document.createElement('canvas');cv_.width=cv_.height=px;const g=cv_.getContext('2d');if(g)try{gwIcon(g,id,px/2,px/2,px*.94)}catch(e){}GWI.icons.set(k,cv_);return cv_}
 
+// 12.20c: a phone doesn't make a 'click' for a second finger (one thumb on the move stick, the other taps a card),
+// so a card, the reroll and the fold buttons act when the finger lifts on them; the click that may follow is ignored.
+function gwTap(el,fn){let id=null;el._gwTap=1;
+ el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button>0)return;id=e.pointerId;try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ el.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;id=null;try{el.releasePointerCapture(e.pointerId)}catch(_){}if(el.disabled)return;const r=el.getBoundingClientRect(),m=14;
+  if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)return;el._tapT=performance.now();fn()});
+ el.addEventListener('pointercancel',e=>{if(e.pointerId===id)id=null});
+ el.addEventListener('click',e=>{if(performance.now()-(el._tapT||0)<800){e.preventDefault();return}if(!el.disabled)fn()})}
 // ---------------- choice strip (12.20b: one thin row under the top bar, so the play view stays clear) ----------------
 const GWS={a:'피해 +9%',b:'체력 +13%',c:'이동 +6%',d:'재장전 +11%',e:'받는 피해 -7%',f:'슈퍼 충전 +22%',g:'회복 2배',h:'가젯 +1회',i:'가까운 적 +14%',j:'먼 적 +12%',k:'약한 적 +18%',l:'부활 -45%',
  m:'피해 8% 흡수',n:'피해 30% 반사',o:'처치하면 회복',p:'위기 때 이동 +16%',q:'첫 타 +30%',r:'불 붙이기',s:'느리게 하기',t:'OD 충전 +60%',u:'골고루 강화',v:'슈퍼 충전·가속',w:'받는 피해 -14%',x:'피해 +20%',
  y:'체력 +24%',z:'피해 +18%',A:'위기 보호막',B:'처치 폭발',C:'장전·충전 가속',D:'이동 +10%',E:'피해 12% 흡수',F:'한 번 버팀',G:'약한 적 +25%'};
 (function(){const st=document.createElement('style');st.textContent=`
 #gwP{position:fixed;left:50%;transform:translateX(-50%);top:92px;width:min(97vw,470px);z-index:30;padding:4px 4px 6px;border-radius:14px;display:flex;gap:4px;align-items:stretch;
- background:rgba(12,18,52,.8);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 12px rgba(2,4,20,.35);color:#fff;font-family:${F};touch-action:manipulation;-webkit-user-select:none;user-select:none}
+ background:rgba(12,18,52,.8);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 12px rgba(2,4,20,.35);color:#fff;font-family:${F};touch-action:none;-webkit-user-select:none;user-select:none}
 #gwP[hidden],#gwPill[hidden],#gwList[hidden],#gwTg[hidden]{display:none}
 #gwP .gwBar{position:absolute;left:10px;right:10px;bottom:2px;height:2.5px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
 #gwP .gwBar s{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff8fcf);transform-origin:left;text-decoration:none}
@@ -12144,15 +12152,15 @@ const GWS={a:'피해 +9%',b:'체력 +13%',c:'이동 +6%',d:'재장전 +11%',e:'�
  const pill=document.createElement('button');pill.id='gwPill';pill.type='button';pill.hidden=true;document.body.appendChild(pill);
  const ls=document.createElement('div');ls.id='gwList';ls.hidden=true;document.body.appendChild(ls);
  for(const el of[p,pill])el.addEventListener('pointerdown',e=>e.stopPropagation());
- p.querySelector('.gwX').onclick=()=>{GWI.min=GWI.key;gwUi(true)};
- pill.onclick=()=>{GWI.min='';gwUi(true)};
- p.querySelector('.gwR').onclick=()=>gwPick(3);
+ gwTap(p.querySelector('.gwX'),()=>{GWI.min=GWI.key;gwUi(true)});
+ gwTap(pill,()=>{GWI.min='';gwUi(true)});
+ gwTap(p.querySelector('.gwR'),()=>gwPick(3));
  GWI.ui={p,pill,ls,row:p.querySelector('.gwRow'),bar:p.querySelector('.gwBar s'),rr:p.querySelector('.gwR')};
  // keys: 1 2 3 pick, 4 new cards (only while the cards are open; otherwise the number keys stay emotes)
  addEventListener('keydown',e=>{if(state!=='play'||!G||e.repeat||G.emoOpen||e.ctrlKey||e.metaKey||e.altKey)return;if(!GWI.ui||GWI.ui.p.hidden)return;
   const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();gwPick(i)},true);
 })();
-function gwMine(){if(!G||!G.P||state!=='play'||G.phase==='over')return null;const g=G.P.gw;if(!g||!g.o)return null;const key=g.o.join('')+'|'+g.w;if(gwCl()&&GWI.sent===key)return null;return{g,key}}
+function gwMine(){if(GWI.g!==G){GWI.g=G;GWI.sent='';GWI.min=''}if(!G||!G.P||state!=='play'||G.phase==='over')return null;const g=G.P.gw;if(!g||!g.o)return null;const key=g.o.join('')+'|'+g.w;if(gwCl()&&GWI.sent===key)return null;return{g,key}}
 function gwUi(force){const U=GWI.ui;if(!U)return;const m=gwMine();
  if(!m){if(!U.p.hidden)U.p.hidden=true;if(!U.pill.hidden)U.pill.hidden=true;GWI.key='';return}
  const{g,key}=m,left=Math.max(0,g.ot-now),sec=Math.ceil(left);
@@ -12162,7 +12170,7 @@ function gwUi(force){const U=GWI.ui;if(!U)return;const m=gwMine();
   g.o.forEach((id,i)=>{const cd=gwCard(id),b=document.createElement('button');b.type='button';b.className='gwC t'+cd.t;b.title=`${GW.tiers[cd.t].n} · ${cd.n}: ${cd.d}`;
    b.innerHTML=`<span class="tx"><span class="n"></span><span class="d"></span></span>${kb?`<kbd>${i+1}</kbd>`:''}`;
    const ic=document.createElement('canvas');ic.width=ic.height=64;const cx=ic.getContext('2d');if(cx)try{gwIcon(cx,id,32,32,62)}catch(e){}b.insertBefore(ic,b.firstChild);
-   b.querySelector('.n').textContent=cd.n;b.querySelector('.d').textContent=GWS[id]||cd.d;b.onclick=()=>gwPick(i);U.row.appendChild(b)});
+   b.querySelector('.n').textContent=cd.n;b.querySelector('.d').textContent=GWS[id]||cd.d;gwTap(b,()=>gwPick(i));U.row.appendChild(b)});
   U.rr.disabled=g.rr<=0;U.rr.title=g.rr>0?`다시 뽑기 (한 판에 ${g.rr}번)${kb?' · 4':''}`:'다시 뽑기를 다 썼어요';U.p.hidden=false;
 }
  const sx=(left/GW.win).toFixed(3);if(sx!==GWI.sx){GWI.sx=sx;U.bar.style.transform=`scaleX(${sx})`}}
@@ -12264,6 +12272,24 @@ if(typeof hudExtras==='function'){const _he=hudExtras;hudExtras=function(P){cons
  const d=t-HF.me.dieT;
  if(P.dead&&G.phase!=='over'){g.fillStyle=`rgba(18,20,36,${Math.min(.38,d*.6)})`;g.fillRect(0,0,W,H)}
  if(d>=0&&d<.6){g.fillStyle=`rgba(255,235,235,${.55*(1-d/.6)})`;g.fillRect(0,0,W,H);if(d<.45)label(g,'쓰러졌어요',W/2,H*.38,'#ffd0d6',30*(1+.1*(1-d/.45)))}}catch(e){}return r}}
+
+</script>
+<script>
+'use strict';
+// ================= 12.20c fixes =================
+// 1) Phones make no 'click' for a second finger: while one thumb holds the move stick, a tap on any other button
+//    (start cancel, room buttons and so on) did nothing. A second-finger tap now presses the button when the finger lifts
+//    on it; if the phone also sends its own click, that extra click is dropped so nothing happens twice.
+// 2) The game's version is shown at the bottom of the settings panel, so an old saved copy is easy to tell apart.
+(function(){const T=new Map();
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.isPrimary)return;const b=e.target&&e.target.closest&&e.target.closest('button');if(b&&!b._gwTap)T.set(e.pointerId,b)},true);
+ const up=e=>{const b=T.get(e.pointerId);if(!b)return;T.delete(e.pointerId);if(e.type!=='pointerup'||b.disabled||b.hidden||!b.isConnected)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY);if(el&&b.contains(el)){b._synT=performance.now();try{b.click()}catch(_){}}};
+ document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(b&&e.isTrusted&&performance.now()-(b._synT||0)<800){e.preventDefault();e.stopImmediatePropagation()}},true)})();
+(function(){const add=()=>{const P=document.getElementById('setP');if(!P||document.getElementById('verRow'))return;const d=document.createElement('div');d.id='verRow';
+ d.style.cssText='text-align:center;font-size:12px;opacity:.6;margin-top:8px';d.textContent='게임 버전 '+GR_VER;P.appendChild(d)};
+ add();const sb=document.getElementById('setB');if(sb)sb.addEventListener('click',()=>setTimeout(add,0))})();
 
 </script>
 </body>
