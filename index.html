@@ -277,7 +277,7 @@ const HEROES={
  vesta:{name:'베스타',role:'저격수 · 장거리',rar:'rare',hp:2600,spd:168,range:9,reload:1.9,atk:'single',pellets:1,spread:0,dmg:1100,bspd:1250,charge:.25,kind:'bolt',bc:'#7ff6ef',
   sup:'pierce',supRange:11,supDmg:1400,gad:'roll',spw:'hawk',st:[1,4,5,3],art:{hair:'hood',wpn:'rifle'},
   pal:{skin:'#f6c9a0',hair:'#1fb5ad',cloth:'#126b6b',boot:'#2b2b3a',acc:'#ffcf33'},
-  sk:[['정밀 사격','멀리 나는 강력한 단발 저격.'],['관통 광선','벽과 적을 모두 꿰뚫는 에너지탄.'],['회피 구르기','적에게서 멀어지는 방향으로 구른다.'],['매의 눈','5칸 이상 떨어진 적에게 피해 +20%.']]},
+  sk:[['정밀 사격','멀리 나는 강력한 단발 저격.'],['관통 광선','벽과 적을 모두 꿰뚫는 에너지탄.'],['회피 구르기','적에게서 멀어지는 방향으로 구른다.'],['매의 눈','4칸 이상 떨어진 적에게 피해 +20%.']]},
  spark:{name:'스파크',role:'전격 사수 · 중거리',rar:'rare',hp:3000,spd:172,range:6.5,reload:1.5,atk:'chain',pellets:1,spread:0,dmg:860,bspd:1100,charge:.2,kind:'zap',bc:'#fff27a',
   sup:'field',supRange:7,supDmg:0,gad:'shock',spw:'overload',st:[2,3,3,3],art:{hair:'antenna',wpn:'tesla'},
   pal:{skin:'#ffe0bd',hair:'#2b2b3a',cloth:'#ffcf33',boot:'#3a3a48',acc:'#7fe3ff'},
@@ -1321,7 +1321,7 @@ function fire(e,ang,d){const h=e.h;if(!canAct(e))return false;
  else{if(!['orb','slash','flame','whip'].includes(h.atk))fx({k:'flash',x:e.x+Math.cos(ang)*(e.r+10),y:e.y-6+Math.sin(ang)*(e.r+10),a:ang,life:.08,col:h.bc});light(e.x+Math.cos(ang)*(e.r+14),e.y+Math.sin(ang)*(e.r+14),h.atk==='flame'?90:70,h.atk==='flame'?'#ff8a2a':h.bc,.12);
   let dm=1;if(rested)dm*=1.25;const gold=e.k==='jett'&&nth%4===0;if(gold)dm*=1.6;if(e.k==='aki'&&e.hasSP)dm*=1.15;const grp=(e.k==='pip'||e.k==='aki')?{hits:new Map(),done:false}:null;
   for(let i=0;i<h.pellets;i++){const a=ang+(h.pellets>1?-h.spread/2+h.spread*i/(h.pellets-1):0)+(h.atk==='spread'||h.atk==='flame'?rnd(-.04,.04):0),sp=h.bspd*BSP*(h.atk==='flame'?rnd(.85,1.1):1);
-   const p={x:e.x+Math.cos(a)*e.r*.8,y:e.y+Math.sin(a)*e.r*.8,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,d:0,max:h.range*T*(h.atk==='flame'?rnd(.9,1):1),dmg:h.dmg*e.dm,o:e,
+   const p={x:e.x+Math.cos(a)*e.r*.8,y:e.y+Math.sin(a)*e.r*.8,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,d:0,max:h.range*T*(h.atk==='flame'?rnd(.9,1):1)-(typeof SNR==='object'&&SNR[e.k]?e.r*.8:0),dmg:h.dmg*e.dm,o:e,
     r:h.atk==='single'?(h.kind==='water'?10:7):h.atk==='orb'?11:h.kind==='wave'?9:7,col:h.bc,charge:h.charge,kind:h.kind,a};
    if(h.atk==='orb'||h.atk==='flame')p.pierce=new Set();if(h.healOrb)p.heal=h.healOrb;if(h.atk==='slash')p.delay=i*.09;if(h.atk==='burst')p.delay=i*.07;
    if(h.atk==='whip'){p.pierce=new Set();p.r=8;if(nth%3===0)p.root=.6*(e.hasSP?1.5:1)}if(h.grow){p.grow=1;p.r=9;if(e.hasSP)p.slow=.8}if(h.bounce)p.bounce=h.bounce+(e.hasSP?1:0);if(h.kind==='bash'){p.kb=18;p.r=9}if(h.kind==='rivet')p.r=6;
@@ -1437,7 +1437,7 @@ function nearestCrate(b,maxd=14*T){let best=null,bd=maxd;for(const key of CRATE.
 // ================= AI =================
 function inPoison(p,m=0){if(G.poison<=0)return false;const q=G.poison+m;return p.x<q||p.y<q||p.x>MW-q||p.y>MH-q}
 // play style: dive = close-range brawler, back = long range / thrower, mid = everything else
-function ROLE(k){const h=HEROES[k];return h.range<=3.5?'dive':(h.atk==='lob'||h.range>=7)?'back':'mid'}
+function ROLE(k){const h=HEROES[k];return h.range<=3.5?'dive':(h.atk==='lob'||h.range>=7||typeof POSOF==='object'&&POSOF[k]&&POSOF[k].k==='sniper')?'back':'mid'}
 // team memory of where enemies were last seen (lets bots check bushes)
 function sense(b){for(const o of G.b){if(o.team===b.team||o.dead)continue;if(visibleTo(o,b.team)&&dist(b,o)<12*T)b.mem.set(o,{x:o.x,y:o.y,t:now,bush:inBush(o)})}
  for(const[o,m]of b.mem)if(o.dead||now-m.t>4)b.mem.delete(o)}
@@ -1653,7 +1653,7 @@ function update(dt){if(G.hs>0)G.hs-=dt;now+=dt;G.shake=Math.max(0,G.shake-dt*1.6
   if(!dead)for(const z of G.zones){if(z.kind!=='turret'||z.team===p.o.team||Math.hypot(z.x-p.x,z.y-12-p.y)>16+p.r)continue;if(p.pierce){if(p.pierce.has(z))continue;p.pierce.add(z)}else{dead=true;hitAny=true}z.hp-=p.dmg;z.flash=now+.08;burst(p.x,p.y,'#ffcf33',5,160,3);break}
   if(!dead)for(const o of G.b){if(o.dead||o.leap||dist(o,p)>o.r*(o.boss?1:.85)*fairK(o,p.o)+p.r)continue;
    if(o.team===p.o.team){if(p.heal&&o!==p.o&&!p.pierce.has(o)){p.pierce.add(o);heal(o,p.heal*p.o.dm,p.o);p.o.sup=Math.min(1,p.o.sup+.08)}continue}
-   let dmg=p.dmg;if(p.grow)dmg*=1+.5*Math.min(1,p.d/p.max);if(p.o.k==='vesta'&&p.o.hasSP&&p.d>5*T)dmg*=1.2;if(p.phased)dmg*=1.2;if(p.kind==='flame'&&o.burn)dmg*=1.25;if(p.ret)dmg*=1.3;
+   let dmg=p.dmg;if(p.grow)dmg*=1+.5*Math.min(1,p.d/p.max);if(p.o.k==='vesta'&&p.o.hasSP&&p.d>4*T)dmg*=1.2;if(p.phased)dmg*=1.2;if(p.kind==='flame'&&o.burn)dmg*=1.25;if(p.ret)dmg*=1.3;
    if(p.o.k==='nyx'&&Math.abs(angD(o.dface,Math.atan2(p.o.y-o.y,p.o.x-o.x)))>1.9){dmg*=1.4;if(!p.bs){p.bs=1;popText(o.x,o.y-66,'뒤치기!','#d89bff')}}
    if(p.pierce){if(p.pierce.has(o))continue;p.pierce.add(o);hurt(o,dmg,p.o,p.charge);if(!o.dead){if(p.kind==='flame')applyBurn(o,p.o);if(p.slow)o.slow=now+p.slow;onHit(p,o);if(p.kb)knock(o,p.x-p.vx,p.y-p.vy,p.kb);if(p.ret)knock(o,2*o.x-p.o.x,2*o.y-p.o.y,34)}if(p.kind!=='flame')burst(p.x,p.y,p.col,5,160,3);
     if(p.pl!=null&&p.pl--<=0){dead=true;hitAny=true;break}}
@@ -1738,7 +1738,7 @@ Object.assign(TRAITS,{dodam:['공명','4초 안에 고리 3번을 맞은 적은 
  haesol:['집광','같은 적을 연달아 맞힐 때마다 피해 +20% (최대 +60%). 빗나가면 처음부터.'],
  daon:['세 박자','세 번째 공격마다 쿵! 피해 +60%에 적을 밀어내고, 3칸 안의 아군이 1초 동안 빨라진다.'],
  aro:['화학 반응','3초 안에 빨강과 파랑을 모두 맞은 적에게 반응이 일어나 추가 피해 400.'],
- noeul:['하늘 바람','5칸을 날아간 연은 바람을 타 빨라지고 피해 +20%.'],
+ noeul:['하늘 바람','4칸을 날아간 연은 바람을 타 빨라지고 피해 +20%.'],
  dochi:['가시 반격','3칸 안의 적에게 맞으면 그 적에게 가시 하나를 되쏜다.']});
 // combat numbers, same shape as BAL in data.js (damage before the global DMGK multiplier)
 const H2BAL={
@@ -1949,7 +1949,7 @@ update=function(dt){if(!G)return _h2update(dt);h2List();
  if(G.phase==='play')for(const p of G.proj){if(!p.h2||p.delay>0)continue;
   if(p.h2==='ring')p.r=p.r0+(p.rMax-p.r0)*Math.min(1,p.d/p.max);
   else if(p.h2==='kite'){p.t=(p.t||0)+dt;if(p.t<=p.cvEnd+.05){const sp=Math.hypot(p.vx,p.vy),a=Math.atan2(p.vy,p.vx)+p.cv*dt;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp;p.a=a}
-   if(!p.fast&&p.d>5*T){p.fast=1;p.vx*=1.4;p.vy*=1.4;p.dmg*=1.2;burst(p.x,p.y,'#ffffff',5,120,3)}}}
+   if(!p.fast&&p.d>4*T){p.fast=1;p.vx*=1.4;p.vy*=1.4;p.dmg*=1.2;burst(p.x,p.y,'#ffffff',5,120,3)}}}
  const rec=[],ammo0=new Map();for(const b of G.b){if(b.dead)continue;if(b.h2roll)rec.push([b,b.x,b.y]);if(now<(b.h2stop||0))ammo0.set(b,b.ammo)}
  const n0=now;const r=_h2update(dt);if(!G)return r;const dd=now-n0;
  if(dd>0&&(G.phase==='play'||G.phase==='roundEnd'||G.phase==='over')){h2Bodies(dd,rec,ammo0);h2Tick(dd)}
@@ -2540,7 +2540,7 @@ Object.assign(TRAITS,{garam:['뱃심','슈퍼를 쓴 뒤 2초 동안 받는 피�
  narae:['순풍','내려앉은 뒤 2초 동안 다음 공격 피해 +30%.'],
  bombi:['꽃향기','공격이 적에게 맞으면 3칸 안에서 체력이 가장 낮은 아군(자신 포함)의 체력을 100 채운다.'],
  tal:['두 얼굴','공격할 때마다 탈이 바뀐다. 웃는 탈로 맞히면 체력 120 회복, 성난 탈로 맞히면 피해 +25%.'],
- saebyeok:['먼 불빛','6칸 넘게 떨어진 적에게 피해 +25%.'],
+ saebyeok:['먼 불빛','5칸 넘게 떨어진 적에게 피해 +25%.'],
  kkebi:['도깨비 장난','도깨비불에 맞은 적이 0.8초 동안 느려진다.'],
  sumbi:['숨 참기','체력이 35% 아래로 처음 떨어지면 2초 동안 받는 피해가 50% 줄어든다 (쓰러질 때까지 한 번).']});
 for(const k of H5K)HEROES[k].tr=TRAITS[k];
@@ -2599,7 +2599,7 @@ function h5OnHit(p,o){const e=p.o;if(!e||!p.h5||o.obj&&p.h5!=='yuri')return;cons
    burst(o.x,o.y-6,'#c8f8ff',8,200,3);break}
   case'bombi':{if(!host||o.obj)break;const q=h5Low(e,3*T);if(q)heal(q,100*e.dm,e);break}
   case'tal':{if(p.mask===0&&host&&!o.obj)heal(e,120*e.dm,e);break}
-  case'saebyeok':{if(Math.hypot(o.x-p.ox,o.y-p.oy)>6*T&&host){hurt(o,p.dmg*.25,e,0,true);popText(o.x,o.y-70,'먼 불빛!','#fff59d')}break}
+  case'saebyeok':{if(Math.hypot(o.x-p.ox,o.y-p.oy)>5*T&&host){hurt(o,p.dmg*.25,e,0,true);popText(o.x,o.y-70,'먼 불빛!','#fff59d')}break}
   case'kkebi':{if(!o.obj)o.slow=Math.max(o.slow||0,now+.8);break}
   case'chadolR':break}}
 
@@ -2899,9 +2899,9 @@ paenggeul:{n:'팽글',role:'팽이 장인 · 중거리',rar:'myth',pos:'shooter'
 nachim:{n:'나침',role:'탐험가 · 장거리',rar:'super',pos:'sniper',hp:4000,spd:168,range:9,reload:1.7,atk:'single',pel:1,spr:0,dmg:1350,bspd:1450,ch:.2,bc:'#e8c878',st:[2,5,5,3],
  pal:['#e8c0a0','#7a4a2a','#c8b078','#5a3a1a','#e84a3a'],look:['coat',1,'h3board','h3belt'],sh:['needle',7],
  S:{t:'beam',w:34,eff:{reveal:4},style:'light'},R:10,D:1500,sp:{eff:{reveal:4,slow:1.5}},
- G:{t:'reveal',dur:4},A:{t:'dash',L:3},alt2:'charger',tr:{t:'far',R:6,v:.2},
+ G:{t:'reveal',dur:4},A:{t:'dash',L:3},alt2:'charger',tr:{t:'far',R:5,v:.2},
  od:{n:'보물 지도',d:'맞은 적의 위치가 드러난다 · 주는 피해 +20%',o:1.2,hit:{reveal:2}},
- txt:['나침반 화살','바늘처럼 곧게 뻗는 화살을 쏜다.','길잡이 빛','끝까지 꿰뚫는 긴 빛줄기를 쏜다. 맞은 적은 큰 피해를 입고 4초 동안 위치가 드러난다.','망원경','4초 동안 모든 적의 위치가 드러난다.','지름길','길잡이 빛에 맞은 적이 1.5초 느려진다.','먼 길','6칸 넘게 떨어진 적에게 주는 피해가 20% 늘어난다.','밧줄 타기','바라보는 쪽으로 3칸 빠르게 미끄러진다.'],
+ txt:['나침반 화살','바늘처럼 곧게 뻗는 화살을 쏜다.','길잡이 빛','끝까지 꿰뚫는 긴 빛줄기를 쏜다. 맞은 적은 큰 피해를 입고 4초 동안 위치가 드러난다.','망원경','4초 동안 모든 적의 위치가 드러난다.','지름길','길잡이 빛에 맞은 적이 1.5초 느려진다.','먼 길','5칸 넘게 떨어진 적에게 주는 피해가 20% 늘어난다.','밧줄 타기','바라보는 쪽으로 3칸 빠르게 미끄러진다.'],
  skins:[['jungle','정글 나침','#4a6a3a','#ffcf33','#3a2418',['scarf']],['desert','사막 나침','#e8c878','#ff7a2e','#ffffff',['cape','crown']]]},
 nalssaen:{n:'날쌘',role:'투창 선수 · 장거리',rar:'epic',pos:'sniper',hp:4100,spd:176,range:8.5,reload:1.65,atk:'single',pel:1,spr:0,dmg:1300,bspd:1300,ch:.19,bc:'#ff7a2e',st:[2,5,5,4],
  pal:['#c98a62','#1d1510','#2f6ad0','#ffffff','#ff7a2e'],look:['slim',1,'pennant','h3belt'],sh:['javelin',7],
@@ -6031,7 +6031,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.44a';
+const GR_VER='12.44b';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -7276,7 +7276,7 @@ const OD={
  bangul:{n:'방울 터짐',d:'공격이 맞으면 방울이 터져 1.2칸 안의 다른 적도 40% 피해 · 받는 피해 -10%',i:.9,hit(e,t,dealt){ODH.busy=1;try{for(const o of h2Foes(e,t.x,t.y,1.2*T))if(o!==t)hurt(o,dealt*.4,e,0,true)}finally{ODH.busy=0}
   burst(t.x,t.y,'#bfe9ff',8,200,3)}},
  morak:{n:'그을음 바다',d:'그을음이 떨어진 자리에 연기가 남아 적을 태운다'},
- bora:{n:'매의 눈',d:'모든 적이 보이고 사거리 +20% · 주는 피해 +25%',o:1.25,shot(e,ps){for(const p of ps)if(p.max&&p.max<1e8)p.max*=1.2},tick(e){for(const o of G.b)if(o.team!==e.team&&!o.dead&&!o.obj)o.reveal=Math.max(o.reveal||0,now+.3)}},
+ bora:{n:'매의 눈',d:'모든 적이 보이고 사거리 +10% · 주는 피해 +25%',o:1.25,shot(e,ps){for(const p of ps)if(p.max&&p.max<1e8)p.max*=1.1},tick(e){for(const o of G.b)if(o.team!==e.team&&!o.dead&&!o.obj)o.reveal=Math.max(o.reveal||0,now+.3)}},
 };
 const ODH={busy:0,refl:0};
 // stat part used by extra.js (old shared overdrive: move 1.22, out 1.2, in .85)
@@ -10702,9 +10702,9 @@ const VAR={
 // ---- snipers ----
 nalssaen:{f:{range:8,bspd:1050},k:.95,p:{pierce:2,big:9},sk:['투창','무거운 창을 던진다. 느리지만 적 2명까지 꿰뚫는다.']},
 gwanyeok:{f:{range:7.5,bspd:1150,pellets:3,spread:0,reload:1.5},k:0.65,p:{seq:[.08]},sk:['다트 3연발','다트 3개를 빠르게 연달아 던진다. 사거리는 짧지만 다 맞히면 아프다.']},
-kkachi:{f:{range:10.5,reload:1.95},k:1,p:{accel:[.45,1.5,4]},sk:['가속탄','처음엔 느리게 날다 점점 빨라지는 아주 먼 사거리 탄.']},
+kkachi:{f:{range:10.5,reload:1.95},k:1,p:{accel:[.45,1.5,4]},sk:['가속탄','처음엔 느리게 날다 점점 빨라지는 탄.']},
 bueong:{f:{range:10},k:.9,p:{grow:1},sk:['밤 깃털','멀리 날아갈수록 커지고 세지는 깃털. 사거리 끝에서 피해 +50%.']},
-nachim:{f:{range:7.5},k:.8,p:{split:[3,.9,.45,2.6]},sk:['나침 화살','사거리 끝에서 화살이 세 갈래로 갈라진다.']},
+nachim:{f:{range:7.5},k:.8,p:{split:[3,.9,.45,1.3]},sk:['나침 화살','사거리 끝에서 화살이 세 갈래로 갈라진다.']},
 saebyeok:{f:{range:8.5,bspd:1100},k:.85,p:{pierce:0,big:14},sk:['등대 빛줄기','굵은 빛줄기가 닿는 적을 모두 꿰뚫는다.']},
 bora:{f:{range:9},k:0.95,p:{pierce:2},sk:['매 깃털','곧게 날아가 앞의 적을 꿰뚫고 뒤의 적까지 맞히는 깃털 화살.']},
 baneul:{f:{pellets:2,spread:0},k:.95,p:{twin:[14],pierce:2},sk:['두 바늘','나란히 두 바늘을 쏜다. 바늘은 적 2명까지 꿰뚫는다.']},
@@ -11126,7 +11126,7 @@ const NEWG={
  bangul:{g:['방울 쏘기',{d:'bolt',L:6,E:{stun:.8}}]},
  narae:{g:['깃털 착지',{d:'leap',L:4,r:1.8,E:{knock:130}}]},
  tal:{g:['탈춤 돌기',{d:'orbit',dur:3,r:1.6,E:{dmg:160}}],a:['부채 일갈',{d:'cone',r:3,half:.6,E:{knock:120,sil:1.5}}]},
- saebyeok:{g:['등대 불빛',{d:'line',L:8,w:1.2,E:{rev:4,daze:.8}}]},
+ saebyeok:{g:['등대 불빛',{d:'line',L:6.5,w:1.2,E:{rev:4,daze:.8}}]},
  uram:{g:['바윗돌 던지기',{d:'throw',L:4,r:1.3,E:{dmg:600,stun:.7}}],a:['산길 걸음',{d:'self',S:{spd:3,dr:[.25,3]}}]},
  paenggeul:{g:['팽이 회오리',{d:'throw',L:5,r:1.6,E:{dmg:400},z:{style:'wind',pull:1,dur:2}}],a:['어질 회전',{d:'dash',L:3,E:{daze:1.2}}]},
  pallang:{g:['꽃잎 부채',{d:'fan',n:5,L:5,E:{dmg:220,slow:1}}],a:['빨아들이는 바람',{d:'zone',L:5,r:2,z:{style:'wind',pull:1,dur:2.5}}]},
@@ -11165,11 +11165,11 @@ const NEWG={
  bueong:{g:['부엉이 눈',{d:'mark',L:7,r:2,delay:.8,E:{rev:5,slow:1}}],a:['밤 날개',{d:'self',S:{inv:2.5,spd:2.5}}]},
  jaeju:{g:['외바퀴 돌진',{d:'dash',L:4,E:{knock:110},S:{spd:2}}],a:['저글링 공',{d:'bolt',L:6,E:{dmg:400,sil:1.5}}]},
  jebi:{g:['제비 도약',{d:'blink',L:4,S:{spd:2}}],a:['쪽지 매달기',{d:'bolt',L:7,E:{rev:4,slow:1}}]},
- nalssaen:{g:['창 줍기 달리기',{d:'dash',L:4,S:{ammo:1}}],a:['멀리 던지기',{d:'line',L:8,w:.6,E:{dmg:600}}]},
+ nalssaen:{g:['창 줍기 달리기',{d:'dash',L:4,S:{ammo:1}}],a:['멀리 던지기',{d:'line',L:6.5,w:.6,E:{dmg:600}}]},
  pangpang:{a:['폭죽 뜀박질',{d:'dash',L:3.5,E:{burn:1}}]},
  morak:{a:['그을음 낙하',{d:'leap',L:4,r:1.6,E:{daze:1.2}}]},
  garam:{a:['소용돌이 물살',{d:'ring',r:2.4,E:{knock:120,slow:1.5}}]},
- nachim:{g:['탐조등',{d:'line',L:9,w:1,E:{rev:4},S:{dmgup:3}}],a:['나침 바늘',{d:'tether',L:6,dur:3,E:{slow:.6,rev:1}}]},
+ nachim:{g:['탐조등',{d:'line',L:7,w:1,E:{rev:4},S:{dmgup:3}}],a:['나침 바늘',{d:'tether',L:6,dur:3,E:{slow:.6,rev:1}}]},
  gwanyeok:{a:['뒷걸음 장전',{d:'blink',L:2.5,S:{ammo:1}}]},
  chalkak:{g:['넓은 플래시',{d:'cone',r:3.5,half:.9,E:{daze:1,rev:3}}],a:['연속 촬영',{d:'self',S:{hst:3,ammo:1}}]},
  churi:{g:['증거 표시',{d:'bolt',L:7,E:{vuln:3,rev:4}}]},
@@ -11185,17 +11185,17 @@ const NEWP={
  momo:['눈사람 굴리기',{tr:'ccT',ef:'extra',v:.2}], lumi:['네 번째 빛',{tr:'hitN',n:4,ef:'daze',v:1}], basil:['풀숲 휴식',{tr:'bush',ef:'red',v:.2}],
  kuma:['두툼한 털',{tr:'hurt',cd:6,ef:'sh',v:[.12,3]}], sena:['칼바람 기세',{tr:'gadget',ef:'dmgup',v:2.5}], dodam:['종소리 행진',{tr:'super',ef:'tspd',v:2}],
  haram:['모래시계 뒤집기',{tr:'super',ef:'gcd',v:3}], maru:['갑판 버티기',{tr:'close',ef:'red',v:.15}], haesol:['한낮의 빛',{tr:'full',ef:'dmg',v:.12}],
- daon:['함께 장단',{tr:'ally',ef:'hst',v:.2}], aro:['튀는 시약',{tr:'hitN',n:3,ef:'splash',v:.3}], noeul:['노을빛 바람',{tr:'far',ef:'sup',v:.08}],
+ daon:['함께 장단',{tr:'ally',ef:'hst',v:.2}], aro:['튀는 시약',{tr:'hitN',n:3,ef:'splash',v:.3}], noeul:['노을빛 바람',{tr:'far',R:4,ef:'sup',v:.08}],
  dochi:['가시 돋기',{tr:'hurt',cd:3,ef:'thorn',v:300}], cheolung:['담금질',{tr:'super',ef:'sh',v:[.15,3]}], raon:['결정타',{tr:'hitN',n:5,ef:'stun',v:.4}],
  gaon:['잔치 국수',{tr:'kill',ef:'theal',v:.25}], geurim:['덧칠',{tr:'weakT',ef:'vuln',v:2}], yeoul:['물결 타기',{tr:'moving',ef:'chg',v:.15}],
  bandi:['반딧불 온기',{tr:'every',n:6,ef:'theal',v:.06}], danbi:['함께 쓰는 우산',{tr:'ally',ef:'red',v:.12}], bangul:['끈적 방울',{tr:'hitN',n:3,ef:'slow',v:.8}],
- morak:['굴뚝 연기',{tr:'gadget',ef:'inv',v:1.2}], bora:['높은 시야',{tr:'far',ef:'extra',v:.15}], hanbyeol:['별빛 걸음',{tr:'supready',ef:'spd',v:.12}],
+ morak:['굴뚝 연기',{tr:'gadget',ef:'inv',v:1.2}], bora:['높은 시야',{tr:'far',R:4,ef:'extra',v:.15}], hanbyeol:['별빛 걸음',{tr:'supready',ef:'spd',v:.12}],
  gomdol:['꿀 범벅 털',{tr:'hurt',cd:5,ef:'aslow',v:1.2}], meari:['메아리 행진',{tr:'gadget',ef:'tspd',v:2.5}], yosul:['깜짝 등장',{tr:'spawn',ef:'inv',v:3}],
  bakwi:['승리 바퀴',{tr:'kill',ef:'imm',v:1}], churi:['단서 추적',{tr:'hitN',n:2,ef:'rev',v:4}], nuri:['반동 추진',{tr:'super',ef:'spd',v:2.5}],
  dandan:['버팀목',{tr:'still',ef:'red',v:.2}], pyeonji:['정기 배달',{tr:'every',n:10,ef:'ammo',v:1}], haneul:['공중 묘기',{tr:'super',ef:'imm',v:.8}],
  garam:['구명 튜브',{tr:'low',ef:'sh',v:[.3,4]}], baneul:['실 엉킴',{tr:'hitN',n:4,ef:'root',v:.5}], yuri:['금 간 유리',{tr:'weakT',ef:'extra',v:.2}],
  chadol:['작업 조끼',{tr:'hurt',cd:8,ef:'dr',v:[.4,2]}], narae:['깃털 손질',{tr:'gadget',ef:'hst',v:3}], bombi:['봄날 수다',{tr:'ally',ef:'chg',v:.15}],
- tal:['신명 발놀림',{tr:'close',ef:'spd',v:.12}], saebyeok:['먼 바다 안개',{tr:'far',ef:'slow',v:1}], kkebi:['도깨비 감투',{tr:'super',ef:'inv',v:1.5}],
+ tal:['신명 발놀림',{tr:'close',ef:'spd',v:.12}], saebyeok:['먼 바다 안개',{tr:'far',R:4,ef:'slow',v:1}], kkebi:['도깨비 감투',{tr:'super',ef:'inv',v:1.5}],
  sumbi:['물풀 숨기',{tr:'bush',ef:'chg',v:.25}], jangsa:['밀어치기',{tr:'hitN',n:3,ef:'knock',v:60}], beoksu:['붙박이 장승',{tr:'still',ef:'dmg',v:.15}],
  hangyeol:['끝까지 구조',{tr:'allyDie',ef:'heal',v:.3}], deundeun:['등딱지 반사',{tr:'hurt',cd:10,ef:'imm',v:1}], uram:['가뿐한 몸',{tr:'full',ef:'spd',v:.1}],
  harang:['정권 지르기',{tr:'near',ef:'daze',v:.8}], mallang:['말랑 회복',{tr:'every',n:5,ef:'heal',v:.05}], jaeju:['박수 갈채',{tr:'hitN',n:6,ef:'sup',v:.15}],
@@ -11261,7 +11261,7 @@ function gTxt(s){const E=J(eTxt(s.E)),S=J(sTxt(s.S)),A=J(sTxt(s.A)),L=s.L,r=s.r;
  if(s.d==='leap'&&S)t+=` 착지 때 자신: ${S}.`;if((s.d==='dash'||s.d==='blink')&&S)t+=` 자신: ${S}.`;return t}
 const TRT={hitN:p=>`공격이 ${p.n}번 맞을 때마다`,hurt:p=>`피해를 받으면(${p.cd}초에 한 번)`,kill:()=>'적을 쓰러뜨리면',allyDie:()=>'아군이 쓰러지면',super:()=>'슈퍼를 쓰면',
  gadget:()=>'가젯을 쓰면',lastAmmo:()=>'마지막 탄약을 쏘면',every:p=>`${p.n}초마다`,low:()=>'체력이 40% 아래로 떨어지면(목숨마다 한 번)',spawn:()=>'등장할 때마다',
- still:()=>'1초 넘게 멈춰 있는 동안',moving:()=>'움직이는 동안',far:()=>'5칸보다 먼 적을 맞히면',near:()=>'3칸 안의 적을 맞히면',close:()=>'3칸 안에 적이 있는 동안',
+ still:()=>'1초 넘게 멈춰 있는 동안',moving:()=>'움직이는 동안',far:p=>`${p.R||5}칸보다 먼 적을 맞히면`,near:()=>'3칸 안의 적을 맞히면',close:()=>'3칸 안에 적이 있는 동안',
  full:()=>'체력이 가득한 동안',ally:()=>'3칸 안에 아군이 있는 동안',alone:()=>'5칸 안에 아군이 없는 동안',bush:()=>'덤불 안에 있는 동안',weakT:()=>'체력이 절반 아래인 적을 맞히면',
  ccT:()=>'느려지거나 묶이거나 기절한 적을 맞히면',supready:()=>'슈퍼가 찬 동안'};
 const STATE={still:1,moving:1,close:1,full:1,ally:1,alone:1,bush:1,supready:1};
@@ -11335,7 +11335,7 @@ function stateOn(b,p){const S=vs(b);switch(p.tr){
  case'full':return b.hp>=b.max-1;case'ally':return G.b.some(o=>o!==b&&o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<3*T);
  case'alone':return!G.b.some(o=>o!==b&&o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<5*T);case'bush':return typeof inBush==='function'&&inBush(b);case'supready':return b.sup>=1}return false}
 const isCC=o=>now<(o.slow||0)||now<(o.root||0)||now<(o.stun||0)||now<(o.h2daze||0);
-function hitCond(p,b,t){switch(p.tr){case'far':return dist(b,t)>5*T;case'near':return dist(b,t)<3*T;case'weakT':return t.hp<t.max*.5;case'ccT':return isCC(t);case'hitN':return true}return false}
+function hitCond(p,b,t){switch(p.tr){case'far':return dist(b,t)>(p.R||5)*T;case'near':return dist(b,t)<3*T;case'weakT':return t.hp<t.max*.5;case'ccT':return isCC(t);case'hitN':return true}return false}
 function teamOf(b,r){return G.b.filter(o=>o.team===b.team&&!o.dead&&!o.obj&&dist(o,b)<r)}
 function foesNear(x,y,team,r){return G.b.filter(o=>o.team!==team&&!o.dead&&!o.obj&&!o.leap&&Math.hypot(o.x-x,o.y-y)<r)}
 // one effect. t = the enemy it is about (hit target or attacker), at = a place (kill spot)
@@ -11466,6 +11466,10 @@ const BAL18={sn:{bspd:.85,dmg:.84,sup:.88,hp:.88},adj:{
  if(P)for(const k of P.h){const h=HEROES[k];if(!h)continue;h.bspd=Math.round(h.bspd*BAL18.sn.bspd);h.dmg=r10(h.dmg*BAL18.sn.dmg);if(h.supDmg)h.supDmg=r10(h.supDmg*BAL18.sn.sup);h.hp=r10(h.hp*BAL18.sn.hp)}
  for(const[k,a]of Object.entries(BAL18.adj)){const h=HEROES[k];if(!h)continue;if(a.hp)h.hp=r10(h.hp*a.hp);if(a.dmg)h.dmg=r10(h.dmg*a.dmg)}
 })();
+
+// 12.44b: the player found the snipers' reach far too long. Attack about a fifth shorter, none above 7.3 tiles; supers and long gadgets in the same measure.
+const SNR={vesta:[7.2,8.8],hari:[6.5,6.5],haesol:[6.5,7.2],noeul:[7.2,7.2],bora:[7.2,8],churi:[7.2,7.6],saebyeok:[6.9,7.2],nachim:[6.2,8],nalssaen:[6.5,7.2],bueong:[7.3,7.2],gwanyeok:[6.2,7.6],kkachi:[7.3,8.8]};
+for(const k in SNR){const h=HEROES[k];if(h){h.range=SNR[k][0];h.supRange=SNR[k][1]}}
 
 </script>
 <script>
@@ -14377,7 +14381,7 @@ if(typeof netApply==='function'){const _ap=netApply;netApply=function(S){const r
 const plFan=(P,a,R)=>{const L=rayLen(P,a,R);return[P.x+Math.cos(a)*L,P.y+Math.sin(a)*L]};
 // flight paths of the heroes whose shots weave, bend, bounce, split or come back, worked out with the same rules as the shots
 function plPaths(P,a){const h=P.h,V=VAR[P.k],ps=[],n=h.pellets||1;
- for(let i=0;i<n;i++){const aa=a+(n>1?-h.spread/2+h.spread*i/(n-1):0),sp=h.bspd*BSP;ps.push({x:P.x+Math.cos(aa)*P.r*.8,y:P.y+Math.sin(aa)*P.r*.8,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,d:0,max:h.range*T,a:aa,o:P,r:7,bounce:h.bounce?h.bounce+(P.hasSP?1:0):0})}
+ for(let i=0;i<n;i++){const aa=a+(n>1?-h.spread/2+h.spread*i/(n-1):0),sp=h.bspd*BSP;ps.push({x:P.x+Math.cos(aa)*P.r*.8,y:P.y+Math.sin(aa)*P.r*.8,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,d:0,max:h.range*T-(SNR[P.k]?P.r*.8:0),a:aa,o:P,r:7,bounce:h.bounce?h.bounce+(P.hasSP?1:0):0})}
  if(V){P.shots++;try{vShape(P,a,h.range*T,ps)}finally{P.shots--}}
  const out=[];for(const p of ps){const pts=[[p.x,p.y]];let end=null;
   for(let k=0;k<220&&!end;k++){const dt=1/60;
