@@ -5597,7 +5597,7 @@ const nr=v=>Math.round(v);
 const netSelf=p=>!!p&&(p.sameTab!==undefined?p.sameTab:p.isMe);   // this tab only: the same account on another phone or tab is another player
 const netOther=p=>!!p&&!netSelf(p)&&p.kind!=='agent';
 const blen=s=>{let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n};
-const GR_VER='12.51a';
+const GR_VER='12.52a';
 function netSet(p){if(!NET.sub)return;NET.mine=NET.mine||{};for(const k in p){if(p[k]===null)delete NET.mine[k];else NET.mine[k]=p[k]}const D=netDg();D.tx++;try{Promise.resolve(NET.sub.presence(p)).then(()=>{if(NET.cut>0)NET.cut=Math.max(0,NET.cut-4)},e=>{D.txf++;D.err=String(e&&e.code||e&&e.message||'?').slice(0,24);if(/invalid_argument|too_large|size/.test(D.err)&&p&&p.S)NET.cut=Math.min(2400,(NET.cut||0)+350);netErr(e)})}catch(e){D.txf++;D.err=String(e&&e.code||'throw').slice(0,24);netErr(e)}
  netAltSend(p)}
 function netDg(){return NET.dg||(NET.dg={tx:0,txf:0,err:'',atx:0,atxf:0,aerr:'',rx:{},lobErr:''})}
@@ -7325,7 +7325,7 @@ function h6Wpn(g,w,p,C,ink,fl,o){const t=(o&&o.idle)||0,k=w.slice(4);
    g.beginPath();for(let i=0;i<6;i++){const a=i*1.047;g.lineTo(10+Math.cos(a)*5,1+Math.sin(a)*5)}g.closePath();g.stroke();for(let i=0;i<6;i++){const a=i*1.047;g.beginPath();g.moveTo(10+Math.cos(a)*5,1+Math.sin(a)*5);g.lineTo(10+Math.cos(a)*9.5,1+Math.sin(a)*11);g.stroke()}ink();return true;
   case'uram':stick(-6,12,20,-14,'#8a5a2a',2.6);g.fillStyle=C('#c0c8d8');g.beginPath();g.moveTo(16,-16);g.lineTo(27,-18);g.lineTo(25,-14);g.lineTo(18,-12);g.closePath();g.fill();g.stroke();
    g.strokeStyle=C(p.acc);g.lineWidth=2;g.beginPath();g.ellipse(5,0,4,2.5,-.8,0,7);g.stroke();ink();return true;
-  case'harang':dot(8,1,6,p.skin);g.fillStyle=C('#ffffff');g.fillRect(3,-4,4,10);g.strokeRect(3,-4,4,10);if(!fl){g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;for(let i=0;i<3;i++){g.beginPath();g.moveTo(16+i*4,-4+i*4);g.lineTo(24+i*4,-4+i*4);g.stroke()}ink()}return true;
+  case'harang':dot(8,1,6,p.skin);g.fillStyle=C('#ffffff');g.fillRect(3,-4,4,10);g.strokeRect(3,-4,4,10);return true;
   case'mallang':stick(-6,3,-1,2,'#c8904a',2.4);g.fillStyle=C('#e8c08a');rrp(g,0,-4,22,8,4);g.fill();g.stroke();stick(22,0,28,0,'#c8904a',2.4);
    g.fillStyle='rgba(255,255,255,.6)';g.fillRect(4,-3,14,1.5);return true;
   case'jaeju':for(let i=0;i<3;i++){const a=t*4+i*2.094,x=10+Math.cos(a)*8,y=-6+Math.sin(a)*8;dot(x,y,3.6,['#ff5b9a','#ffe14a','#4fa8ff'][i])}return true;
@@ -8238,7 +8238,8 @@ if(typeof AU==='object'&&AU&&typeof AU.play==='function'){const _auS=AU.play,win
  let was=null;try{was=JSON.parse(ss.getItem('grMid')||'null')}catch(e){}try{ss.removeItem('grMid')}catch(e){}
  if(was&&Date.now()-was.t<120000)setTimeout(()=>{try{toast(was.net?'게임이 다시 열려서 하던 온라인 판이 끊겼어요. 새 버전이 올라오면 이럴 수 있어요':'게임이 다시 열려서 하던 판이 끊겼어요. 새 버전이 올라오면 이럴 수 있어요')}catch(e){}},1400);
  setInterval(()=>{try{if(inPlay()&&typeof G!=='undefined'&&G)ss.setItem('grMid',JSON.stringify({t:Date.now(),net:!!G.net}));else ss.removeItem('grMid')}catch(e){}},1000)})();
-(()=>{const st=document.createElement('style');st.textContent='#toast{top:calc(max(14px,env(safe-area-inset-top)) + 62px);max-width:88vw;text-align:center;line-height:1.3}';document.head.appendChild(st)})();
+(()=>{const st=document.createElement('style');st.textContent='#toast{top:calc(max(14px,env(safe-area-inset-top)) + 62px);max-width:88vw;text-align:center;line-height:1.3}'
++'@media (orientation:portrait){html:has(#lobby:not([hidden])):has(#sheet[hidden]):not(:has(#netP:not([hidden]):not(.min))) body #toast{top:calc(max(8px,env(safe-area-inset-top)) + 112px);max-width:calc(100vw - 156px)}}@media (orientation:landscape) and (max-height:520px){html:has(#lobby:not([hidden])):has(#sheet[hidden]):not(:has(#netP:not([hidden]):not(.min))) body #toast{top:max(7px,env(safe-area-inset-top));max-width:calc(100vw - 480px)}}';document.head.appendChild(st)})();
 
 </script>
 <script>
@@ -12469,8 +12470,7 @@ for(const n of['showBoxes','showShop','showRoad','showRewards']){const f=window[
 const NAMES30=['라떼한잔','밤하늘','도토리묵','번개손','느린거북','새벽별','달빛토끼','군고구마','감자전','파도타기','민들레','비온뒤','종이배','딸기잼','호랑이굴','은하수길','바람개비','콩떡','졸린곰','산들바람','반짝이','까만콩','해바라기','별똥별','눈사람','김만두','초승달','소나기','보리차','탱탱볼','꽃게다리','솜사탕','단팥빵','물수제비','자두맛','옥수수콘','수박씨','메아리','모래성','얼음땡','왕만두','고래밥상','낮잠왕','연날리기','조약돌','구구단','밤송이','쪽빛바다','매운떡볶이','오늘도승리','한입만','꾸벅꾸벅','번쩍번쩍','노란우산','참새방앗간','두더지','돌하르방','깍두기','뽀글이','저녁노을'];
 const OLDN=new Set([...SDN,'키코','브람','제드','미라','톱스','루카','소이']);
 {const _s=startMatch;startMatch=function(){const r=_s.apply(this,arguments);try{if(G&&!G.net&&!(typeof NET!=='undefined'&&NET.on&&!NET.host)){const p=NAMES30.slice().sort(()=>Math.random()-.5);
-   for(const b of G.b)if(b.ai&&!b.boss&&!b.obj&&!b.lm&&!b.minion&&OLDN.has(b.name)){b.name=p.pop()}
-   if((save.matches||0)===0&&!save.tut)for(const b of G.b)if(b.ai&&b.team!==G.P.team)b.skill=Math.min(b.skill||.5,.4)}g30Start()}catch(e){console.error(e)}return r}}
+   for(const b of G.b)if(b.ai&&!b.boss&&!b.obj&&!b.lm&&!b.minion&&OLDN.has(b.name)){b.name=p.pop()}}g30Start()}catch(e){console.error(e)}return r}}
 
 const G30={on:false,step:0,t:0,G:null,p:null,mv:0};
 const IC30={move:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><circle cx="14.5" cy="9.5" r="4.6" fill="#fff"/></svg>',
@@ -12490,7 +12490,7 @@ function g30Start(){g30Hide();G30.G=G;G30.on=false;G30.goal=0;const net=G.net||(
  if(!save.tut&&(save.matches||0)===0&&!net){G30.on=true;G30.st=steps30().filter(s=>!s.only||s.only===G.mode);G30.step=0;G30.t=0;G30.shown=-1;G30.mv=0;G30.shot=0;G30.p=null;G30.lsa=G.P.lastShot;return}
  if(!save.tut&&(save.matches||0)>0){save.tut=1}
  save.goalN=save.goalN||{};const n=save.goalN[G.mode]||0;if((save.matches||0)<40&&n<3||n<1&&(save.matches||0)<200){save.goalN[G.mode]=n+1;G30.goal=1}}
-const GOAL30={gem:'젬 10개를 모아 15초 동안 지키면 승리!',ko:'적 셋을 모두 쓰러뜨리면 한 라운드 승리! 부활은 없어요',duel:'상대 영웅 셋을 먼저 모두 쓰러뜨리세요',sd:'상자를 부숴 큐브를 모으고 끝까지 살아남으세요',zone:'거점 안에 서 있으면 점수가 올라요. 100점 먼저!',boss:'셋이 힘을 모아 3분 안에 보스를 쓰러뜨리세요',siege:'행진병과 함께 수호탑을 부수고 수정핵으로!',vault:'상대 금고를 부수고 우리 금고를 지키세요',hunt:'적을 쓰러뜨려 별을 모으세요. 많이 잡은 사람일수록 별이 커요',ball:'공을 몰고 가 상대 골문에 두 번 넣으면 승리!'};
+const GOAL30={gem:'젬 10개를 모아 15초 동안 지키면 승리!',ko:'적 셋을 모두 쓰러뜨리면 한 라운드 승리! 부활은 없어요',duel:'상대 영웅 셋을 먼저 모두 쓰러뜨리세요',sd:'상자를 부숴 큐브를 모으고 끝까지 살아남으세요',zone:'거점을 차지해 100점을 먼저 모으세요',boss:'셋이 힘을 모아 3분 안에 보스를 쓰러뜨리세요',siege:'행진병과 함께 수호탑을 부수고 수정핵으로!',vault:'상대 금고를 부수고 우리 금고를 지키세요',hunt:'적을 쓰러뜨려 별을 모으세요. 많이 잡은 사람일수록 별이 커요',ball:'공을 몰고 가 상대 골문에 두 번 넣으면 승리!'};
 function g30Tick(){if(!G30.G)return;if(state!=='play'||G!==G30.G){g30Hide();if(state!=='play'){G30.G=null;G30.on=false}return}
  if(G.phase==='over'){g30Hide();if(G30.on)g30End();return}
  if(typeof PZ!=='undefined'&&PZ.on)return;
@@ -13187,6 +13187,7 @@ function skl29(tr){const P=SKL29.pts;for(let i=1;i<P.length;i++)if(tr<P[i][0]){c
 {const _s=startMatch;startMatch=function(){const r=_s.apply(this,arguments);if(!G)return r;const room=typeof NET!=='undefined'&&NET.on,me=HS(save.sel),tr=me?me.tr|0:0;
   const e=room?.7:Math.max(.38,skl29(tr)-Math.min(.18,Math.max(0,SKL29.lost-1)*.06));
   for(const b of G.b)if(b.ai&&!b.obj&&!b.boss&&!b.minion)b.skill=clamp((b.team===0&&G.mode!=='sd'?Math.max(room?.7:.55,e):e)+rnd(-.07,.07),.36,.95);
+  const nm=save.matches||0,E5=[.08,.14,.2,.27,.33][nm];if(E5&&!(typeof NET!=='undefined'&&NET.on)&&totalTr()<60)for(const b of G.b)if(b.ai&&!b.obj&&!b.boss&&!b.minion&&!b.lm){if(b.team!==G.P.team||G.mode==='sd')b.skill=E5+rnd(-.03,.03);else b.skill=Math.max(b.skill||0,.78-nm*.04)}
   return r}}
 {const _f=finish;finish=function(r){const had=G&&G.phase!=='over';const q=_f.apply(this,arguments);try{if(had&&G&&G.phase==='over'&&!G.net){if(r==='lose'||r==='rank'&&(G.rank||9)>5)SKL29.lost++;else if(r!=='draw')SKL29.lost=0}}catch(e){}return q}}
 
@@ -13440,6 +13441,20 @@ for(const k in SUP48){const h=HEROES[k];if(h&&h.supDmg)h.supDmg=Math.round(h.sup
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.mode==='siege'&&G.sg&&G.P&&G.phase==='play'){const k=sgCore(G.P.team);if(k&&!k.dead){const h=k.hp/k.max,S=G.sg;
    if(S.c48!=null&&h<S.c48-.002){S.d48=(S.d48||0)+S.c48-h;if(S.d48>.02&&now>(S.n48||0)&&!(S.msg&&now-S.msg.t<1.2)&&(h<.35||dist(G.P,k)>6*T)){S.n48=now+(h<.35?6:9);S.d48=0;sgSay(h<.35?'우리 수정핵이 곧 무너져요!':'우리 수정핵이 공격받아요!','#ff9a9a')}}
    S.c48=h}}return r}}
+
+</script>
+<script>
+'use strict';
+const F49={near:3,cap:1.5,rate:.8};
+if(typeof aiFightPlan3==='function'){const _f=aiFightPlan3;aiFightPlan3=function(b,o,d,see){const I=_f.apply(this,arguments);
+  if(G.mode!=='zone'||!G.cz||!I||!I.goal||b.retreat||b.hp<b.max*.45||!b29Hero(b))return I;
+  let z=null,bd=(1.7+F49.near)*T;for(const q of G.cz){if(q.own===b.team&&q.c*(b.team?-1:1)>.98&&!q.n[1-b.team])continue;const e=dist(b,q);if(e<bd){bd=e;z=q}}
+  if(!z)return I;const l=Math.hypot(I.goal.x-z.x,I.goal.y-z.y);if(l<=z.r*.75)return I;
+  const w=now*1.7+(b.slot||0)*2.1,a=Math.atan2(I.goal.y-z.y,I.goal.x-z.x)+Math.sin(w)*1.1,m=z.r*(.6+.15*Math.cos(w*.7));
+  I.goal={x:z.x+Math.cos(a)*m,y:z.y+Math.sin(a)*m};return I}}
+if(typeof zoneStep==='function'){const _s=zoneStep;zoneStep=function(dt){const c0=G.cz.map(z=>z.c),p0=G.zp.slice();_s(dt);
+  for(const t of[0,1])G.zp[t]=p0[t]+(G.zp[t]-p0[t])*F49.rate;
+  G.cz.forEach((z,i)=>{const n=z.n;if(!!n[0]!==!!n[1])z.c=clamp(z.c+(z.c-c0[i])*(F49.cap-1),-1,1)})}}
 
 </script>
 <script>
